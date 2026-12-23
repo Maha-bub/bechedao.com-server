@@ -190,7 +190,10 @@ export const getAdminStats = async () => {
     .toArray();
   const sellerRows = await db
     .collection("users")
-    .aggregate([{ $group: { _id: "$sellerStatus", count: { $sum: 1 } } }])
+    .aggregate([
+      { $match: { role: "seller" } },
+      { $group: { _id: "$sellerStatus", count: { $sum: 1 } } },
+    ])
     .toArray();
   const sellers: Record<string, number> = {
     pending: 0,
@@ -221,21 +224,18 @@ export const getAdminStats = async () => {
     if (key in listingsByStatus) listingsByStatus[key] = Number(row.count ?? 0);
   }
 
-  // Orders and revenue in one pass (paid money only).
+  // Order count comes from orders; revenue comes from verified paid payments.
   const [orderTotals] = await db
     .collection("orders")
     .aggregate([
-      {
-        $group: {
-          _id: null,
-          totalOrders: { $sum: 1 },
-          revenue: {
-            $sum: {
-              $cond: [{ $eq: ["$paymentStatus", "paid"] }, "$price", 0],
-            },
-          },
-        },
-      },
+      { $group: { _id: null, totalOrders: { $sum: 1 } } },
+    ])
+    .toArray();
+  const [paymentTotals] = await db
+    .collection("payments")
+    .aggregate([
+      { $match: { status: "paid" } },
+      { $group: { _id: null, revenue: { $sum: "$amount" } } },
     ])
     .toArray();
 
@@ -309,13 +309,97 @@ export const getAdminStats = async () => {
     ])
     .toArray();
 
+  const monthlyRevenueRows = await db
+    .collection("payments")
+    .aggregate([
+      { $match: { status: "paid" } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m", date: "$updatedAt" } },
+          revenue: { $sum: "$amount" },
+          orders: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: -1 } },
+      { $limit: 6 },
+    ])
+    .toArray();
+
+  const [recentOrders, recentApplications] = await Promise.all([
+    db
+      .collection("orders")
+      .aggregate([
+        { $sort: { createdAt: -1 } },
+        { $limit: 6 },
+        {
+          $lookup: {
+            from: "users",
+            let: { uid: { $toObjectId: "$buyerId" } },
+            pipeline: [
+              { $match: { $expr: { $eq: ["$_id", "$$uid"] } } },
+              { $project: { name: 1, email: 1 } },
+            ],
+            as: "buyerRows",
+          },
+        },
+        {
+          $project: {
+            title: 1,
+            price: 1,
+            status: 1,
+            paymentStatus: 1,
+            createdAt: 1,
+            buyer: { $arrayElemAt: ["$buyerRows", 0] },
+          },
+        },
+      ])
+      .toArray(),
+    db
+      .collection("sellerApplications")
+      .aggregate([
+        { $sort: { createdAt: -1 } },
+        { $limit: 6 },
+        {
+          $lookup: {
+            from: "users",
+            let: { uid: { $toObjectId: "$userId" } },
+            pipeline: [
+              { $match: { $expr: { $eq: ["$_id", "$$uid"] } } },
+              { $project: { name: 1, email: 1 } },
+            ],
+            as: "applicantRows",
+          },
+        },
+        {
+          $project: {
+            businessName: 1,
+            status: 1,
+            createdAt: 1,
+            rejectionReason: 1,
+            applicant: { $arrayElemAt: ["$applicantRows", 0] },
+          },
+        },
+      ])
+      .toArray(),
+  ]);
+
   return {
     totalUsers: Number(userTotals?.total ?? 0),
+    totalSellers: sellerRows.reduce((sum, row) => sum + Number(row.count ?? 0), 0),
     sellers,
     listingsByStatus,
+    totalListings: Object.values(listingsByStatus).reduce((sum, count) => sum + count, 0),
+    totalPendingListings: listingsByStatus.pending,
     totalOrders: Number(orderTotals?.totalOrders ?? 0),
-    revenue: Number(orderTotals?.revenue ?? 0),
+    revenue: Number(paymentTotals?.revenue ?? 0),
     monthlyOrders,
+    monthlyRevenue: monthlyRevenueRows
+      .map((row) => ({
+        month: String(row._id),
+        revenue: Number(row.revenue ?? 0),
+        orders: Number(row.orders ?? 0),
+      }))
+      .reverse(),
     monthlyListings,
     monthlyApprovals,
     popularCategories: popularCategories.map((row) => ({
@@ -323,5 +407,7 @@ export const getAdminStats = async () => {
       orders: Number(row.orders ?? 0),
     })),
     pendingApplications: Number(pendingApplications?.count ?? 0),
+    recentOrders,
+    recentApplications,
   };
 };
