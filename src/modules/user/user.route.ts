@@ -3,8 +3,8 @@ import { Router } from "express";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { getMe, getMyWishlist, patchMe } from "./user.controller.js";
-import { profileUpdateSchema } from "./user.validation.js";
+import { getMe, getMyWishlist, patchMe, postMyWishlist } from "./user.controller.js";
+import { profileUpdateSchema, wishlistItemSchema } from "./user.validation.js";
 
 export const userRouter = Router();
 
@@ -17,3 +17,9 @@ userRouter.patch(
   catchAsync(patchMe),
 );
 userRouter.get("/me/wishlist", verifyToken, catchAsync(getMyWishlist));
+userRouter.post(
+  "/me/wishlist",
+  verifyToken,
+  validateBody(wishlistItemSchema),
+  catchAsync(postMyWishlist),
+);

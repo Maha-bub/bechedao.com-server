@@ -52,3 +52,19 @@ export const getWishlist = async (id: ObjectId) => {
     .find({ _id: { $in: ids }, status: "approved", isDeleted: false })
     .toArray();
 };
+
+// Add a listing to the wishlist. Duplicates are ignored ($addToSet).
+export const addToWishlist = async (id: ObjectId, listingId: ObjectId) => {
+  const db = await getDb();
+  const listing = await db
+    .collection("listings")
+    .findOne({ _id: listingId, status: "approved", isDeleted: false });
+  if (!listing) {
+    throw new AppError(404, "Listing not found");
+  }
+
+  await db
+    .collection("users")
+    .updateOne({ _id: id }, { $addToSet: { wishlist: listingId.toString() } });
+  return getWishlist(id);
+};

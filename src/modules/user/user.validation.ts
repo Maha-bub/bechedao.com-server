@@ -11,3 +11,8 @@ export const profileUpdateSchema = z.object({
   businessDescription: z.string().trim().max(1000).optional(),
   image: z.string().trim().min(1).optional(),
 });
+
+// POST/DELETE /users/me/wishlist — both take the listing to toggle.
+export const wishlistItemSchema = z.object({
+  listingId: z.string().min(1, "listingId is required"),
+});
