@@ -11,9 +11,14 @@ import {
   getUsers,
   getMyWishlist,
   patchMe,
+  patchUserBan,
   postMyWishlist,
 } from "./user.controller.js";
-import { profileUpdateSchema, wishlistItemSchema } from "./user.validation.js";
+import {
+  banSchema,
+  profileUpdateSchema,
+  wishlistItemSchema,
+} from "./user.validation.js";
 
 export const userRouter = Router();
 
@@ -53,4 +58,13 @@ userRouter.get(
   verifyToken,
   requireRole("admin"),
   catchAsync(getUser),
+);
+
+// Admin: ban or unban ({ banned: boolean }, default true).
+userRouter.patch(
+  "/:id/ban",
+  verifyToken,
+  requireRole("admin"),
+  validateBody(banSchema),
+  catchAsync(patchUserBan),
 );

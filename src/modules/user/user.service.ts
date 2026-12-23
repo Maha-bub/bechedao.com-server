@@ -111,3 +111,17 @@ export const getUserWithOrders = async (id: ObjectId) => {
 
   return { ...user, orders };
 };
+
+// Admin bans or unbans an account. verifyToken reads isBanned from the
+// database, so the change takes effect on the very next request.
+export const setBan = async (id: ObjectId, banned: boolean) => {
+  const db = await getDb();
+  const result = await db.collection("users").updateOne(
+    { _id: id },
+    { $set: { isBanned: banned, updatedAt: new Date() } },
+  );
+  if (result.matchedCount === 0) {
+    throw new AppError(404, "User not found");
+  }
+  return db.collection("users").findOne({ _id: id });
+};

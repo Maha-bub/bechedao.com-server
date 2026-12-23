@@ -22,3 +22,8 @@ export const listUsersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+// PATCH /users/:id/ban — { banned } defaults to true (ban).
+export const banSchema = z.object({
+  banned: z.boolean().default(true),
+});

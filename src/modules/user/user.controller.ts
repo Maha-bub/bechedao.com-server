@@ -10,9 +10,10 @@ import {
   getWishlist,
   listUsers,
   removeFromWishlist,
+  setBan,
   updateOwnProfile,
 } from "./user.service.js";
-import { listUsersQuerySchema } from "./user.validation.js";
+import { banSchema, listUsersQuerySchema } from "./user.validation.js";
 
 export const getMe = async (req: Request, res: Response) => {
   const user = await getOwnProfile(authUser(req)._id);
@@ -59,4 +60,9 @@ export const getUsers = async (req: Request, res: Response) => {
 export const getUser = async (req: Request, res: Response) => {
   const user = await getUserWithOrders(parseId(req.params.id));
   sendResponse(res, 200, "User fetched", user);
+};
+
+export const patchUserBan = async (req: Request, res: Response) => {
+  const user = await setBan(parseId(req.params.id), req.body.banned);
+  sendResponse(res, 200, req.body.banned ? "User banned" : "User unbanned", user);
 };
