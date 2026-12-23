@@ -7,14 +7,25 @@ import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { categoryRouter } from "./modules/category/category.route.js";
 import { listingRouter } from "./modules/listing/listing.route.js";
 import { orderRouter } from "./modules/order/order.route.js";
+import { postWebhook } from "./modules/payment/payment.controller.js";
 import { paymentRouter } from "./modules/payment/payment.route.js";
 import { sellerApplicationRouter } from "./modules/sellerApplication/sellerApplication.route.js";
 import { userRouter } from "./modules/user/user.route.js";
+import { catchAsync } from "./utils/catchAsync.js";
 import { sendResponse } from "./utils/sendResponse.js";
 
 export const app = express();
 
 app.use(cors({ origin: env.clientUrl }));
+
+// The Stripe webhook needs the raw body for signature verification,
+// so it is registered before express.json() (section 2.5).
+app.post(
+  "/api/v1/payments/webhook",
+  express.raw({ type: "application/json" }),
+  catchAsync(postWebhook),
+);
+
 app.use(express.json());
 
 // GET /api/v1/health — is the API up, and can it reach the database?

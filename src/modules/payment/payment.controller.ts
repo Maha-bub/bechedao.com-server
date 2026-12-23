@@ -1,9 +1,12 @@
 import type { Request, Response } from "express";
+import type Stripe from "stripe";
 
 import { env } from "../../config/env.js";
 import { parse } from "../../middlewares/validate.js";
 import { authUser } from "../../middlewares/verifyToken.js";
+import { AppError } from "../../utils/AppError.js";
 import { sendResponse } from "../../utils/sendResponse.js";
+import { stripe } from "../../utils/stripe.js";
 import {
   checkout,
   confirmPayment,
@@ -65,4 +68,37 @@ export const getSuccess = async (req: Request, res: Response) => {
 // Stripe redirects the buyer here after cancelling checkout.
 export const getCancel = async (_req: Request, res: Response) => {
   res.redirect(`${env.clientUrl}/payments/cancel`);
+};
+
+// Stripe calls this with the raw body (registered before express.json
+// in app.ts). Signature is verified with STRIPE_WEBHOOK_SECRET, then
+// the same confirmPayment() as the success route runs — both paths
+// share one implementation (section 2.5 step 3).
+export const postWebhook = async (req: Request, res: Response) => {
+  const signature = req.headers["stripe-signature"];
+  if (typeof signature !== "string") {
+    throw new AppError(400, "Missing stripe-signature header");
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(
+      req.body,
+      signature,
+      env.stripeWebhookSecret,
+    );
+  } catch {
+    throw new AppError(400, "Invalid webhook signature");
+  }
+
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded"
+  ) {
+    const session = event.data.object as Stripe.Checkout.Session;
+    await confirmPayment(session.id);
+  }
+
+  // Always acknowledge so Stripe does not retry unrelated events.
+  sendResponse(res, 200, "Webhook received", { received: true });
 };
