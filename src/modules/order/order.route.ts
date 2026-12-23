@@ -10,6 +10,7 @@ import {
   getMySalesController,
   getOrders,
   patchCancel,
+  patchShipped,
   postOrder,
 } from "./order.controller.js";
 import { orderCreateSchema } from "./order.validation.js";
@@ -43,3 +44,11 @@ orderRouter.get("/:id", verifyToken, catchAsync(getOrder));
 
 // Buyer or seller: cancel while still before shipping.
 orderRouter.patch("/:id/cancel", verifyToken, catchAsync(patchCancel));
+
+// Approved seller: ship a confirmed order.
+orderRouter.patch(
+  "/:id/shipped",
+  verifyToken,
+  requireApprovedSeller,
+  catchAsync(patchShipped),
+);

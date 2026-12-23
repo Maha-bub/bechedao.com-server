@@ -10,6 +10,7 @@ import {
   getOrderById,
   getMyOrders,
   getMySales,
+  shipOrder,
 } from "./order.service.js";
 import { listQuerySchema } from "./order.validation.js";
 
@@ -59,4 +60,9 @@ export const getOrder = async (req: Request, res: Response) => {
 export const patchCancel = async (req: Request, res: Response) => {
   const order = await cancelOrder(parseId(req.params.id), authUser(req));
   sendResponse(res, 200, "Order cancelled", order);
+};
+
+export const patchShipped = async (req: Request, res: Response) => {
+  const order = await shipOrder(parseId(req.params.id), authUser(req));
+  sendResponse(res, 200, "Order shipped", order);
 };

@@ -144,3 +144,26 @@ export const cancelOrder = async (id: ObjectId, user: AuthUser) => {
     );
   return db.collection("orders").findOne({ _id: id });
 };
+
+// The seller ships a confirmed order. Only the seller of this order
+// (the route also requires an approved seller) may do it.
+export const shipOrder = async (id: ObjectId, user: AuthUser) => {
+  const { db, order } = await ownOrder(id, user);
+  if (order.sellerId !== user.id) {
+    throw new AppError(403, "Only the seller can ship this order");
+  }
+  if (order.status !== "confirmed") {
+    throw new AppError(
+      409,
+      `Only a confirmed order can be shipped, this one is ${order.status}`,
+    );
+  }
+
+  await db
+    .collection("orders")
+    .updateOne(
+      { _id: id },
+      { $set: { status: "shipped", updatedAt: new Date() } },
+    );
+  return db.collection("orders").findOne({ _id: id });
+};
