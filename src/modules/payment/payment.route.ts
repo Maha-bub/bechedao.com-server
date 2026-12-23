@@ -3,7 +3,7 @@ import { Router } from "express";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { postCheckout } from "./payment.controller.js";
+import { getMyPaymentsController, postCheckout } from "./payment.controller.js";
 import { checkoutSchema } from "./payment.validation.js";
 
 export const paymentRouter = Router();
@@ -15,3 +15,6 @@ paymentRouter.post(
   validateBody(checkoutSchema),
   catchAsync(postCheckout),
 );
+
+// Logged in: payments for the orders I placed. Fixed path, before /:id.
+paymentRouter.get("/my", verifyToken, catchAsync(getMyPaymentsController));

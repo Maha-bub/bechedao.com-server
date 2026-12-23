@@ -88,6 +88,42 @@ const refundIntent = async (paymentIntentId: string) => {
   }
 };
 
+// Paginated payments matching a filter, newest first.
+const listPayments = async (
+  filter: Record<string, unknown>,
+  page: number,
+  limit: number,
+) => {
+  const db = await getDb();
+  const [items, total] = await Promise.all([
+    db
+      .collection("payments")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    db.collection("payments").countDocuments(filter),
+  ]);
+  return { items, total };
+};
+
+// Payments behind one side of the orders: the buyer's own payments.
+export const getMyPayments = async (
+  buyerId: string,
+  page: number,
+  limit: number,
+) => {
+  const db = await getDb();
+  const myOrders = await db
+    .collection("orders")
+    .find({ buyerId }, { projection: { _id: 1 } })
+    .toArray();
+  const ids = myOrders.map((order) => order._id.toString());
+  if (ids.length === 0) return { items: [], total: 0 };
+  return listPayments({ orderId: { $in: ids } }, page, limit);
+};
+
 // Section 2.5 steps 3-5, shared by GET /payments/success and the
 // webhook: retrieve the session, check payment_status === "paid" and
 // the amount, then move the payment pending -> paid exactly once. An
