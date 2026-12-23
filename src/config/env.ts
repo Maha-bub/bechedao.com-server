@@ -11,7 +11,9 @@ export const env = {
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
-  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+  // `||` (not `??`) so an empty GEMINI_MODEL= line still falls back
+  // to the default model.
+  geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
 };
 
 if (!env.mongodbUri) {

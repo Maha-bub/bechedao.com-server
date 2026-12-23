@@ -4,6 +4,7 @@ import express from "express";
 import { getDb } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
+import { assistantRouter } from "./modules/assistant/assistant.route.js";
 import { categoryRouter } from "./modules/category/category.route.js";
 import { listingRouter } from "./modules/listing/listing.route.js";
 import { notificationRouter } from "./modules/notification/notification.route.js";
@@ -50,6 +51,7 @@ app.get("/api/v1/health", async (_req, res) => {
 });
 
 // Phase 3: real endpoints start here, one router per module.
+app.use("/api/v1/assistant", assistantRouter);
 app.use("/api/v1/categories", categoryRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/seller-applications", sellerApplicationRouter);
