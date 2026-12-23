@@ -1,13 +1,18 @@
 import type { Request, Response } from "express";
 
 import { parse, parseId } from "../../middlewares/validate.js";
+import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   getFeaturedListings,
   getListingById,
+  getOwnListings,
   searchListings,
 } from "./listing.service.js";
-import { listingQuerySchema } from "./listing.validation.js";
+import {
+  listingQuerySchema,
+  myListingsQuerySchema,
+} from "./listing.validation.js";
 
 export const getListings = async (req: Request, res: Response) => {
   const query = parse(listingQuerySchema, req.query, "Invalid query");
@@ -28,4 +33,23 @@ export const getFeatured = async (req: Request, res: Response) => {
 export const getListing = async (req: Request, res: Response) => {
   const listing = await getListingById(parseId(req.params.id), req.user);
   sendResponse(res, 200, "Listing fetched", listing);
+};
+
+export const getMyListings = async (req: Request, res: Response) => {
+  const { page, limit } = parse(
+    myListingsQuerySchema,
+    req.query,
+    "Invalid query",
+  );
+  const { items, total } = await getOwnListings(
+    authUser(req).id,
+    page,
+    limit,
+  );
+  sendResponse(res, 200, "Your listings fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 };

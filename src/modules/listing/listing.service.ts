@@ -109,3 +109,24 @@ export const getListingById = async (id: ObjectId, user?: AuthUser) => {
     .updateOne({ _id: id }, { $inc: { views: 1 } });
   return { ...listing, views: (listing.views ?? 0) + 1 };
 };
+
+// Approved seller: own listings (soft-deleted ones hidden), newest first.
+export const getOwnListings = async (
+  sellerId: string,
+  page: number,
+  limit: number,
+) => {
+  const db = await getDb();
+  const filter = { sellerId, isDeleted: false };
+  const [items, total] = await Promise.all([
+    db
+      .collection("listings")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    db.collection("listings").countDocuments(filter),
+  ]);
+  return { items, total };
+};
