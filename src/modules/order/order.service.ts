@@ -4,6 +4,7 @@ import { getDb } from "../../config/db.js";
 import type { AuthUser } from "../../middlewares/verifyToken.js";
 import { AppError } from "../../utils/AppError.js";
 import { notify } from "../../utils/notify.js";
+import { stripe } from "../../utils/stripe.js";
 
 // Fields every order keeps as a snapshot, so later listing edits or
 // deletes never change what an order says (section 2.4).
@@ -183,6 +184,57 @@ export const deliverOrder = async (id: ObjectId, user: AuthUser) => {
     .updateOne(
       { _id: id },
       { $set: { status: "delivered", updatedAt: new Date() } },
+    );
+  return db.collection("orders").findOne({ _id: id });
+};
+
+// Admin refunds a paid order through Stripe, then marks both the
+// payment and the order refunded (section 2.4).
+export const refundOrder = async (id: ObjectId) => {
+  const db = await getDb();
+  const order = await db.collection("orders").findOne({ _id: id });
+  if (!order) {
+    throw new AppError(404, "Order not found");
+  }
+  if (order.status === "refunded") {
+    throw new AppError(409, "This order is already refunded");
+  }
+  if (!["confirmed", "shipped", "delivered"].includes(order.status)) {
+    throw new AppError(
+      409,
+      `Only a paid order can be refunded, this one is ${order.status}`,
+    );
+  }
+
+  const payment = await db
+    .collection("payments")
+    .findOne({ orderId: id.toString(), status: "paid" });
+  if (!payment) {
+    throw new AppError(409, "No paid payment found for this order");
+  }
+  if (!payment.paymentIntentId) {
+    throw new AppError(409, "This payment has no Stripe reference");
+  }
+
+  try {
+    await stripe.refunds.create({ payment_intent: payment.paymentIntentId });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown error";
+    throw new AppError(502, `Stripe refund failed: ${message}`);
+  }
+
+  const now = new Date();
+  await db
+    .collection("payments")
+    .updateOne(
+      { _id: payment._id },
+      { $set: { status: "refunded", updatedAt: now } },
+    );
+  await db
+    .collection("orders")
+    .updateOne(
+      { _id: id },
+      { $set: { status: "refunded", paymentStatus: "refunded", updatedAt: now } },
     );
   return db.collection("orders").findOne({ _id: id });
 };

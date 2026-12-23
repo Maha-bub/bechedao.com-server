@@ -11,6 +11,7 @@ import {
   getOrders,
   patchCancel,
   patchDelivered,
+  patchRefund,
   patchShipped,
   postOrder,
 } from "./order.controller.js";
@@ -59,4 +60,13 @@ orderRouter.patch(
   "/:id/delivered",
   verifyToken,
   catchAsync(patchDelivered),
+);
+
+// Admin: refund a paid order through Stripe, then update order and
+// payment to refunded.
+orderRouter.patch(
+  "/:id/refund",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(patchRefund),
 );

@@ -11,6 +11,7 @@ import {
   getOrderById,
   getMyOrders,
   getMySales,
+  refundOrder,
   shipOrder,
 } from "./order.service.js";
 import { listQuerySchema } from "./order.validation.js";
@@ -71,4 +72,9 @@ export const patchShipped = async (req: Request, res: Response) => {
 export const patchDelivered = async (req: Request, res: Response) => {
   const order = await deliverOrder(parseId(req.params.id), authUser(req));
   sendResponse(res, 200, "Order delivered", order);
+};
+
+export const patchRefund = async (req: Request, res: Response) => {
+  const order = await refundOrder(parseId(req.params.id));
+  sendResponse(res, 200, "Order refunded through Stripe", order);
 };
