@@ -10,3 +10,9 @@ export const orderCreateSchema = z.object({
     .min(5, "Shipping address is too short")
     .max(500),
 });
+
+// Shared pagination for the order and payment lists.
+export const listQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});

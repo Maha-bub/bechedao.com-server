@@ -64,3 +64,27 @@ export const createOrder = async (
 
   return { _id: result.insertedId, ...order };
 };
+
+// Paginated list of orders matching a filter, newest first.
+const listOrders = async (
+  filter: Record<string, unknown>,
+  page: number,
+  limit: number,
+) => {
+  const db = await getDb();
+  const [items, total] = await Promise.all([
+    db
+      .collection("orders")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    db.collection("orders").countDocuments(filter),
+  ]);
+  return { items, total };
+};
+
+// The signed-in buyer's own orders.
+export const getMyOrders = (buyerId: string, page: number, limit: number) =>
+  listOrders({ buyerId }, page, limit);
