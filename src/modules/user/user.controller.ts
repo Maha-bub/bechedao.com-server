@@ -68,7 +68,11 @@ export const getUser = async (req: Request, res: Response) => {
 };
 
 export const patchUserBan = async (req: Request, res: Response) => {
-  const user = await setBan(parseId(req.params.id), req.body.banned);
+  const user = await setBan(
+    parseId(req.params.id),
+    req.body.banned,
+    authUser(req)._id,
+  );
   sendResponse(res, 200, req.body.banned ? "User banned" : "User unbanned", user);
 };
 

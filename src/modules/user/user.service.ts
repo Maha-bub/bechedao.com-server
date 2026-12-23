@@ -133,8 +133,22 @@ export const getUserWithOrders = async (id: ObjectId) => {
 
 // Admin bans or unbans an account. verifyToken reads isBanned from the
 // database, so the change takes effect on the very next request.
-export const setBan = async (id: ObjectId, banned: boolean) => {
+export const setBan = async (
+  id: ObjectId,
+  banned: boolean,
+  actorId: ObjectId,
+) => {
   const db = await getDb();
+  if (id.equals(actorId)) {
+    throw new AppError(409, "You cannot change your own account ban status");
+  }
+  const target = await db.collection("users").findOne({ _id: id });
+  if (!target) {
+    throw new AppError(404, "User not found");
+  }
+  if (banned && target.role === "admin") {
+    throw new AppError(409, "Admin accounts cannot be banned");
+  }
   const result = await db.collection("users").updateOne(
     { _id: id },
     { $set: { isBanned: banned, updatedAt: new Date() } },
