@@ -1,4 +1,4 @@
-import type { ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 
 import { getDb } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
@@ -28,4 +28,27 @@ export const updateOwnProfile = async (
     throw new AppError(404, "User not found");
   }
   return getOwnProfile(id);
+};
+
+// Wishlist ids are stored as strings (Better Auth field). Return the
+// listing documents they point at — approved and not deleted only.
+export const getWishlist = async (id: ObjectId) => {
+  const db = await getDb();
+  const user = await db.collection("users").findOne({ _id: id });
+  if (!user) {
+    throw new AppError(404, "User not found");
+  }
+
+  const ids = (user.wishlist ?? [])
+    .filter(
+      (value: unknown) =>
+        typeof value === "string" && ObjectId.isValid(value),
+    )
+    .map((value: string) => new ObjectId(value));
+  if (ids.length === 0) return [];
+
+  return db
+    .collection("listings")
+    .find({ _id: { $in: ids }, status: "approved", isDeleted: false })
+    .toArray();
 };
