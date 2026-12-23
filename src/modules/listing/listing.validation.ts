@@ -41,3 +41,6 @@ export const listingCreateSchema = z.object({
     .min(1, "At least one image is required")
     .max(10),
 });
+
+// PATCH /listings/:id — owner edits; every field optional.
+export const listingUpdateSchema = listingCreateSchema.partial();

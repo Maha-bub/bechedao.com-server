@@ -166,3 +166,50 @@ export const createListing = async (sellerId: string, input: ListingInput) => {
   const result = await db.collection("listings").insertOne(listing);
   return { _id: result.insertedId, ...listing };
 };
+
+// Owner edits a listing. Rules: not deleted, no confirmed order, and an
+// edit sends the listing back to pending for re-approval.
+export const updateListing = async (
+  id: ObjectId,
+  sellerId: string,
+  input: Partial<ListingInput>,
+) => {
+  if (Object.keys(input).length === 0) {
+    throw new AppError(400, "No fields to update");
+  }
+
+  const db = await getDb();
+  const listing = await db.collection("listings").findOne({ _id: id });
+  if (!listing || listing.isDeleted) {
+    throw new AppError(404, "Listing not found");
+  }
+  if (listing.sellerId !== sellerId) {
+    throw new AppError(403, "This is not your listing");
+  }
+
+  const confirmedOrders = await db.collection("orders").countDocuments({
+    listingId: id.toString(),
+    status: { $in: ["confirmed", "shipped", "delivered"] },
+  });
+  if (confirmedOrders > 0) {
+    throw new AppError(
+      409,
+      "This listing has a confirmed order and cannot be edited",
+    );
+  }
+
+  if (input.category) {
+    const category = await db
+      .collection("categories")
+      .findOne({ name: input.category });
+    if (!category) {
+      throw new AppError(400, "Unknown category");
+    }
+  }
+
+  await db.collection("listings").updateOne(
+    { _id: id },
+    { $set: { ...input, status: "pending", updatedAt: new Date() } },
+  );
+  return db.collection("listings").findOne({ _id: id });
+};

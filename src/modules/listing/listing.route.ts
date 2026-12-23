@@ -9,9 +9,13 @@ import {
   getListing,
   getListings,
   getMyListings,
+  patchListing,
   postListing,
 } from "./listing.controller.js";
-import { listingCreateSchema } from "./listing.validation.js";
+import {
+  listingCreateSchema,
+  listingUpdateSchema,
+} from "./listing.validation.js";
 
 export const listingRouter = Router();
 
@@ -43,3 +47,13 @@ listingRouter.post(
 // Public: one listing (owner and admin can also open their own
 // non-public ones). Declared after the fixed paths, before /:id edits.
 listingRouter.get("/:id", optionalToken, catchAsync(getListing));
+
+// Approved seller: edit own listing (blocked once an order is confirmed;
+// the edit resets the listing to pending).
+listingRouter.patch(
+  "/:id",
+  verifyToken,
+  requireApprovedSeller,
+  validateBody(listingUpdateSchema),
+  catchAsync(patchListing),
+);

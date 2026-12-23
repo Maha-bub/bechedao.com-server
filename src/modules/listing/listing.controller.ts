@@ -9,10 +9,12 @@ import {
   getListingById,
   getOwnListings,
   searchListings,
+  updateListing,
 } from "./listing.service.js";
 import {
   listingCreateSchema,
   listingQuerySchema,
+  listingUpdateSchema,
   myListingsQuerySchema,
 } from "./listing.validation.js";
 
@@ -59,4 +61,13 @@ export const getMyListings = async (req: Request, res: Response) => {
 export const postListing = async (req: Request, res: Response) => {
   const listing = await createListing(authUser(req).id, req.body);
   sendResponse(res, 201, "Listing submitted for review", listing);
+};
+
+export const patchListing = async (req: Request, res: Response) => {
+  const listing = await updateListing(
+    parseId(req.params.id),
+    authUser(req).id,
+    req.body,
+  );
+  sendResponse(res, 200, "Listing updated, back in review", listing);
 };
