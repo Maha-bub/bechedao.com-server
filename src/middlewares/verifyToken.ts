@@ -4,6 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 import { getDb } from "../config/db.js";
 import { env } from "../config/env.js";
+import { AppError } from "../utils/AppError.js";
 
 // The user as loaded from the database on every request, so approvals and
 // bans apply immediately without waiting for tokens to expire.
@@ -82,4 +83,13 @@ export const verifyToken = async (
   };
 
   next();
+};
+
+// For controllers that ran behind verifyToken: gives them the user without
+// an `if (!req.user)` check on every handler.
+export const authUser = (req: Request): AuthUser => {
+  if (!req.user) {
+    throw new AppError(401, "Authentication required");
+  }
+  return req.user;
 };
