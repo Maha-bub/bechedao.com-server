@@ -9,6 +9,7 @@ export const applicationCreateSchema = z.object({
     .min(1, "Describe your business")
     .max(1000),
   phone: z.string().trim().max(20).optional(),
+  documentUrls: z.array(z.url("Each document must be a valid URL")).max(5).optional(),
 });
 
 // PATCH /seller-applications/:id — the admin decision.

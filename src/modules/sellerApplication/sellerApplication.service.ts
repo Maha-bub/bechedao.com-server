@@ -12,6 +12,7 @@ export const createApplication = async (
     businessName: string;
     businessDescription: string;
     phone?: string;
+    documentUrls?: string[];
   },
 ) => {
   const db = await getDb();
@@ -36,6 +37,7 @@ export const createApplication = async (
     businessName: input.businessName,
     businessDescription: input.businessDescription,
     phone: input.phone ?? "",
+    documentUrls: input.documentUrls ?? [],
     status: "pending",
     createdAt: now,
     updatedAt: now,
