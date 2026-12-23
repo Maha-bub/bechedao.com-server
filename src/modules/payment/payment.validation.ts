@@ -10,3 +10,12 @@ export const paymentListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+export const adminPaymentListQuerySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(["pending", "paid", "refunded"]).optional(),
+  minAmount: z.coerce.number().min(0).optional(),
+  maxAmount: z.coerce.number().min(0).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});

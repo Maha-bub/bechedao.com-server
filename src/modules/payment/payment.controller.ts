@@ -14,7 +14,7 @@ import {
   getMyPayments,
   getMySalePayments,
 } from "./payment.service.js";
-import { paymentListQuerySchema } from "./payment.validation.js";
+import { adminPaymentListQuerySchema, paymentListQuerySchema } from "./payment.validation.js";
 
 // Returns the Stripe-hosted URL; the client redirects the buyer there.
 export const postCheckout = async (req: Request, res: Response) => {
@@ -64,17 +64,13 @@ export const getMySalesPaymentsController = async (
 };
 
 export const getPayments = async (req: Request, res: Response) => {
-  const { page, limit } = parse(
-    paymentListQuerySchema,
-    req.query,
-    "Invalid query",
-  );
-  const { items, total } = await getAllPayments(page, limit);
+  const query = parse(adminPaymentListQuerySchema, req.query, "Invalid query");
+  const { items, total } = await getAllPayments(query);
   sendResponse(res, 200, "Payments fetched", items, {
-    page,
-    limit,
+    page: query.page,
+    limit: query.limit,
     total,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
+    totalPages: Math.max(1, Math.ceil(total / query.limit)),
   });
 };
 

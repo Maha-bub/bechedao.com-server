@@ -141,8 +141,28 @@ export const getMySalePayments = async (
 };
 
 // Admin: every payment.
-export const getAllPayments = (page: number, limit: number) =>
-  listPayments({}, page, limit);
+export const getAllPayments = (query: {
+  search?: string;
+  status?: string;
+  minAmount?: number;
+  maxAmount?: number;
+  page: number;
+  limit: number;
+}) => {
+  const filter: Record<string, unknown> = {};
+  if (query.status) filter.status = query.status;
+  if (query.search) {
+    const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.transactionId = { $regex: escaped, $options: "i" };
+  }
+  if (query.minAmount !== undefined || query.maxAmount !== undefined) {
+    filter.amount = {
+      ...(query.minAmount !== undefined && { $gte: query.minAmount }),
+      ...(query.maxAmount !== undefined && { $lte: query.maxAmount }),
+    };
+  }
+  return listPayments(filter, query.page, query.limit);
+};
 
 // Section 2.5 steps 3-5, shared by GET /payments/success and the
 // webhook: retrieve the session, check payment_status === "paid" and
