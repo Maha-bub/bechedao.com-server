@@ -33,3 +33,10 @@ export const getFeaturedReviews = async () => {
     .limit(8)
     .toArray();
 };
+
+// Public: every review written about this seller's listings.
+export const getReviewsForSeller = (
+  sellerId: string,
+  page: number,
+  limit: number,
+) => listReviews({ sellerId }, page, limit);
