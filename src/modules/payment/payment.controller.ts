@@ -11,6 +11,7 @@ import {
   checkout,
   confirmPayment,
   getMyPayments,
+  getMySalePayments,
 } from "./payment.service.js";
 import { paymentListQuerySchema } from "./payment.validation.js";
 
@@ -32,6 +33,28 @@ export const getMyPaymentsController = async (req: Request, res: Response) => {
     limit,
   );
   sendResponse(res, 200, "Your payments fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
+};
+
+export const getMySalesPaymentsController = async (
+  req: Request,
+  res: Response,
+) => {
+  const { page, limit } = parse(
+    paymentListQuerySchema,
+    req.query,
+    "Invalid query",
+  );
+  const { items, total } = await getMySalePayments(
+    authUser(req).id,
+    page,
+    limit,
+  );
+  sendResponse(res, 200, "Payments on your sales fetched", items, {
     page,
     limit,
     total,

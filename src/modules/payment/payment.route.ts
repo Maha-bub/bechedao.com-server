@@ -1,11 +1,13 @@
 import { Router } from "express";
 
+import { requireApprovedSeller } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
   getCancel,
   getMyPaymentsController,
+  getMySalesPaymentsController,
   getSuccess,
   postCheckout,
 } from "./payment.controller.js";
@@ -28,3 +30,12 @@ paymentRouter.get("/my", verifyToken, catchAsync(getMyPaymentsController));
 // client success or cancel page. No auth — Stripe's session id is it.
 paymentRouter.get("/success", catchAsync(getSuccess));
 paymentRouter.get("/cancel", catchAsync(getCancel));
+
+// Approved seller: payments for the orders on their listings.
+// Fixed path, before /:id.
+paymentRouter.get(
+  "/sales",
+  verifyToken,
+  requireApprovedSeller,
+  catchAsync(getMySalesPaymentsController),
+);

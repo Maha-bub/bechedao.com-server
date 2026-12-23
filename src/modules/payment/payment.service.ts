@@ -124,6 +124,22 @@ export const getMyPayments = async (
   return listPayments({ orderId: { $in: ids } }, page, limit);
 };
 
+// Approved seller: payments for orders placed on their listings.
+export const getMySalePayments = async (
+  sellerId: string,
+  page: number,
+  limit: number,
+) => {
+  const db = await getDb();
+  const myOrders = await db
+    .collection("orders")
+    .find({ sellerId }, { projection: { _id: 1 } })
+    .toArray();
+  const ids = myOrders.map((order) => order._id.toString());
+  if (ids.length === 0) return { items: [], total: 0 };
+  return listPayments({ orderId: { $in: ids } }, page, limit);
+};
+
 // Section 2.5 steps 3-5, shared by GET /payments/success and the
 // webhook: retrieve the session, check payment_status === "paid" and
 // the amount, then move the payment pending -> paid exactly once. An
