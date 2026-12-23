@@ -1,7 +1,8 @@
-import type { Document } from "mongodb";
+import type { Document, ObjectId } from "mongodb";
 
 import { getDb } from "../../config/db.js";
 import type { AuthUser } from "../../middlewares/verifyToken.js";
+import { AppError } from "../../utils/AppError.js";
 
 // User text goes into $regex — escape the metacharacters first so a
 // search for "c++" does not become an invalid pattern.
@@ -90,4 +91,21 @@ export const getFeaturedListings = async (user?: AuthUser) => {
     .sort({ createdAt: -1 })
     .limit(8)
     .toArray();
+};
+
+// One listing by id, respecting the same visibility rules as the list.
+// Each fetch counts as a view (the "popular" sort uses it).
+export const getListingById = async (id: ObjectId, user?: AuthUser) => {
+  const db = await getDb();
+  const listing = await db
+    .collection("listings")
+    .findOne({ _id: id, ...visibilityFilter(user) });
+  if (!listing) {
+    throw new AppError(404, "Listing not found");
+  }
+
+  await db
+    .collection("listings")
+    .updateOne({ _id: id }, { $inc: { views: 1 } });
+  return { ...listing, views: (listing.views ?? 0) + 1 };
 };
