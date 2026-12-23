@@ -177,3 +177,151 @@ export const getSellerStats = async (sellerId: string) => {
     recentOrders,
   };
 };
+
+// Section 2.7: admin analytics — users, sellers, listings, orders,
+// revenue, trends, popular categories and application approvals.
+export const getAdminStats = async () => {
+  const db = await getDb();
+
+  // Total users and how far each seller application track has got.
+  const [userTotals] = await db
+    .collection("users")
+    .aggregate([{ $group: { _id: null, total: { $sum: 1 } } }])
+    .toArray();
+  const sellerRows = await db
+    .collection("users")
+    .aggregate([{ $group: { _id: "$sellerStatus", count: { $sum: 1 } } }])
+    .toArray();
+  const sellers: Record<string, number> = {
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+  };
+  for (const row of sellerRows) {
+    const key = String(row._id ?? "");
+    if (key in sellers) sellers[key] = Number(row.count ?? 0);
+  }
+
+  // Listings by status (soft-deleted ones never count).
+  const listingRows = await db
+    .collection("listings")
+    .aggregate([
+      { $match: { isDeleted: { $ne: true } } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ])
+    .toArray();
+  const listingsByStatus: Record<string, number> = {
+    pending: 0,
+    approved: 0,
+    sold: 0,
+    rejected: 0,
+  };
+  for (const row of listingRows) {
+    const key = String(row._id ?? "");
+    if (key in listingsByStatus) listingsByStatus[key] = Number(row.count ?? 0);
+  }
+
+  // Orders and revenue in one pass (paid money only).
+  const [orderTotals] = await db
+    .collection("orders")
+    .aggregate([
+      {
+        $group: {
+          _id: null,
+          totalOrders: { $sum: 1 },
+          revenue: {
+            $sum: {
+              $cond: [{ $eq: ["$paymentStatus", "paid"] }, "$price", 0],
+            },
+          },
+        },
+      },
+    ])
+    .toArray();
+
+  // Monthly trends, newest six months first then flipped to oldest
+  // first so a chart reads left to right.
+  const trend = async (
+    collection: string,
+    extraMatch: Record<string, unknown>,
+    field: string,
+  ) => {
+    const rows = await db
+      .collection(collection)
+      .aggregate([
+        { $match: extraMatch },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m", date: `$${field}` } },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: -1 } },
+        { $limit: 6 },
+      ])
+      .toArray();
+    return rows
+      .map((row) => ({ month: String(row._id), count: Number(row.count ?? 0) }))
+      .reverse();
+  };
+
+  const [monthlyOrders, monthlyListings, monthlyApprovals] = await Promise.all([
+    trend("orders", {}, "createdAt"),
+    trend("listings", {}, "createdAt"),
+    trend("sellerApplications", { status: "approved" }, "createdAt"),
+  ]);
+
+  // Most ordered categories: paid orders joined to their listing
+  // (orders store listingId as a string, so $toObjectId bridges the
+  // types). $unwind is not in the allowed stage list, so the first
+  // lookup element is taken inside $group instead.
+  const popularCategories = await db
+    .collection("orders")
+    .aggregate([
+      { $match: { paymentStatus: "paid" } },
+      {
+        $lookup: {
+          from: "listings",
+          let: { lid: "$listingId" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$_id", { $toObjectId: "$$lid" }] } } },
+            { $project: { category: 1 } },
+          ],
+          as: "listing",
+        },
+      },
+      {
+        $group: {
+          _id: { $arrayElemAt: ["$listing.category", 0] },
+          orders: { $sum: 1 },
+        },
+      },
+      { $sort: { orders: -1 } },
+      { $limit: 5 },
+    ])
+    .toArray();
+
+  const [pendingApplications] = await db
+    .collection("sellerApplications")
+    .aggregate([
+      { $match: { status: "pending" } },
+      { $group: { _id: null, count: { $sum: 1 } } },
+    ])
+    .toArray();
+
+  return {
+    totalUsers: Number(userTotals?.total ?? 0),
+    sellers,
+    listingsByStatus,
+    totalOrders: Number(orderTotals?.totalOrders ?? 0),
+    revenue: Number(orderTotals?.revenue ?? 0),
+    monthlyOrders,
+    monthlyListings,
+    monthlyApprovals,
+    popularCategories: popularCategories.map((row) => ({
+      category: row._id ?? "Uncategorised",
+      orders: Number(row.orders ?? 0),
+    })),
+    pendingApplications: Number(pendingApplications?.count ?? 0),
+  };
+};

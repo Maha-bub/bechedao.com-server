@@ -1,9 +1,10 @@
 import { Router } from "express";
 
-import { requireApprovedSeller } from "../../middlewares/requireRole.js";
+import { requireApprovedSeller, requireRole } from "../../middlewares/requireRole.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
+  getAdminStatsController,
   getSellerStatsController,
   getUserStatsController,
 } from "./stats.controller.js";
@@ -20,4 +21,12 @@ statsRouter.get(
   verifyToken,
   requireApprovedSeller,
   catchAsync(getSellerStatsController),
+);
+
+// Admin: platform-wide stats.
+statsRouter.get(
+  "/admin",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(getAdminStatsController),
 );
