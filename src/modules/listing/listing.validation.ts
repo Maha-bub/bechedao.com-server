@@ -44,3 +44,14 @@ export const listingCreateSchema = z.object({
 
 // PATCH /listings/:id — owner edits; every field optional.
 export const listingUpdateSchema = listingCreateSchema.partial();
+
+// GET /listings/admin — admin management list.
+export const adminListingsQuerySchema = z.object({
+  status: z
+    .enum(["pending", "approved", "sold", "rejected"], {
+      message: "status must be pending, approved, sold or rejected",
+    })
+    .optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});

@@ -1,10 +1,14 @@
 import { Router } from "express";
 
-import { requireApprovedSeller } from "../../middlewares/requireRole.js";
+import {
+  requireApprovedSeller,
+  requireRole,
+} from "../../middlewares/requireRole.js";
 import { optionalToken, verifyToken } from "../../middlewares/verifyToken.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
+  getAdminListings,
   getFeatured,
   getListing,
   getListings,
@@ -43,6 +47,15 @@ listingRouter.post(
   requireApprovedSeller,
   validateBody(listingCreateSchema),
   catchAsync(postListing),
+);
+
+// Admin: full management list, optional ?status= filter. Fixed path,
+// declared before /:id.
+listingRouter.get(
+  "/admin",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(getAdminListings),
 );
 
 // Public: one listing (owner and admin can also open their own

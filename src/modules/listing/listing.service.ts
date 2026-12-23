@@ -243,3 +243,24 @@ export const deleteListing = async (id: ObjectId, user: AuthUser) => {
   await db.collection("listings").deleteOne({ _id: id });
   return { _id: id, softDeleted: false };
 };
+
+// Admin: every listing (including soft-deleted), optional status filter.
+export const adminListings = async (
+  status: string | undefined,
+  page: number,
+  limit: number,
+) => {
+  const db = await getDb();
+  const filter: Document = status ? { status } : {};
+  const [items, total] = await Promise.all([
+    db
+      .collection("listings")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    db.collection("listings").countDocuments(filter),
+  ]);
+  return { items, total };
+};

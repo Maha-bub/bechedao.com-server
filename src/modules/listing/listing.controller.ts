@@ -4,6 +4,7 @@ import { parse, parseId } from "../../middlewares/validate.js";
 import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
+  adminListings,
   createListing,
   deleteListing,
   getFeaturedListings,
@@ -13,6 +14,7 @@ import {
   updateListing,
 } from "./listing.service.js";
 import {
+  adminListingsQuerySchema,
   listingCreateSchema,
   listingQuerySchema,
   listingUpdateSchema,
@@ -83,4 +85,19 @@ export const removeListing = async (req: Request, res: Response) => {
       : "Listing deleted",
     result,
   );
+};
+
+export const getAdminListings = async (req: Request, res: Response) => {
+  const { status, page, limit } = parse(
+    adminListingsQuerySchema,
+    req.query,
+    "Invalid query",
+  );
+  const { items, total } = await adminListings(status, page, limit);
+  sendResponse(res, 200, "Listings fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 };
