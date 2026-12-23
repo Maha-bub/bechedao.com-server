@@ -14,7 +14,7 @@ import {
   refundOrder,
   shipOrder,
 } from "./order.service.js";
-import { listQuerySchema } from "./order.validation.js";
+import { adminOrderListQuerySchema, listQuerySchema } from "./order.validation.js";
 
 export const postOrder = async (req: Request, res: Response) => {
   const order = await createOrder(authUser(req).id, req.body);
@@ -44,13 +44,13 @@ export const getMySalesController = async (req: Request, res: Response) => {
 };
 
 export const getOrders = async (req: Request, res: Response) => {
-  const { page, limit } = parse(listQuerySchema, req.query, "Invalid query");
-  const { items, total } = await getAllOrders(page, limit);
+  const query = parse(adminOrderListQuerySchema, req.query, "Invalid query");
+  const { items, total } = await getAllOrders(query);
   sendResponse(res, 200, "Orders fetched", items, {
-    page,
-    limit,
+    page: query.page,
+    limit: query.limit,
     total,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
+    totalPages: Math.max(1, Math.ceil(total / query.limit)),
   });
 };
 

@@ -96,8 +96,53 @@ export const getMySales = (sellerId: string, page: number, limit: number) =>
   listOrders({ sellerId }, page, limit);
 
 // Admin: every order.
-export const getAllOrders = (page: number, limit: number) =>
-  listOrders({}, page, limit);
+export const getAllOrders = async (query: {
+  search?: string;
+  status?: string;
+  paymentStatus?: string;
+  page: number;
+  limit: number;
+}) => {
+  const db = await getDb();
+  const filter: Record<string, unknown> = {};
+  if (query.status) filter.status = query.status;
+  if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
+  if (query.search) {
+    const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = { $regex: escaped, $options: "i" };
+    const matchingUsers = await db
+      .collection("users")
+      .find({ $or: [{ name: pattern }, { email: pattern }] }, { projection: { _id: 1 } })
+      .toArray();
+    const userIds = matchingUsers.map((user) => user._id.toString());
+    filter.$or = [
+      { title: pattern },
+      { listingId: query.search },
+      { buyerId: { $in: userIds } },
+      { sellerId: { $in: userIds } },
+    ];
+  }
+  const [items, total] = await Promise.all([
+    db.collection("orders").find(filter).sort({ createdAt: -1 })
+      .skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
+    db.collection("orders").countDocuments(filter),
+  ]);
+  const userIds = [...new Set(items.flatMap((order) => [order.buyerId, order.sellerId]).filter((id) => typeof id === "string"))];
+  const validIds = userIds.filter((id): id is string => ObjectId.isValid(id));
+  const users = await db.collection("users").find(
+    { _id: { $in: validIds.map((id) => new ObjectId(id)) } },
+    { projection: { name: 1, email: 1, role: 1 } },
+  ).toArray();
+  const usersById = new Map(users.map((user) => [user._id.toString(), user]));
+  return {
+    items: items.map((order) => ({
+      ...order,
+      buyer: usersById.get(order.buyerId) ?? null,
+      seller: usersById.get(order.sellerId) ?? null,
+    })),
+    total,
+  };
+};
 
 // One order — the buyer, the seller or an admin may open it.
 export const getOrderById = async (id: ObjectId, user: AuthUser) => {
