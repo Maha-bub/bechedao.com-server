@@ -1,4 +1,4 @@
-import type { Document, ObjectId } from "mongodb";
+import { ObjectId, type Document } from "mongodb";
 
 import { getDb } from "../../config/db.js";
 import type { AuthUser } from "../../middlewares/verifyToken.js";
@@ -246,24 +246,58 @@ export const deleteListing = async (id: ObjectId, user: AuthUser) => {
 };
 
 // Admin: every listing (including soft-deleted), optional status filter.
-export const adminListings = async (
-  status: string | undefined,
-  page: number,
-  limit: number,
-) => {
+export type AdminListingQuery = {
+  status?: string;
+  search?: string;
+  category?: string;
+  sellerId?: string;
+  page: number;
+  limit: number;
+};
+
+export const adminListings = async (query: AdminListingQuery) => {
   const db = await getDb();
-  const filter: Document = status ? { status } : {};
+  const filter: Document = {};
+  if (query.status) filter.status = query.status;
+  if (query.category) filter.category = query.category;
+  if (query.sellerId) filter.sellerId = query.sellerId;
+  if (query.search) {
+    const pattern = { $regex: escapeRegex(query.search), $options: "i" };
+    const matchingSellers = await db
+      .collection("users")
+      .find({ $or: [{ name: pattern }, { email: pattern }] }, { projection: { _id: 1 } })
+      .toArray();
+    filter.$or = [
+      { title: pattern },
+      { description: pattern },
+      { sellerId: { $in: matchingSellers.map((seller) => seller._id.toString()) } },
+    ];
+  }
   const [items, total] = await Promise.all([
     db
       .collection("listings")
       .find(filter)
       .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
       .toArray(),
     db.collection("listings").countDocuments(filter),
   ]);
-  return { items, total };
+  const sellerIds = [
+    ...new Set(
+      items
+        .map((listing) => listing.sellerId)
+        .filter((id): id is string => typeof id === "string" && ObjectId.isValid(id)),
+    ),
+  ];
+  const sellers = await db
+    .collection("users")
+    .find({ _id: { $in: sellerIds.map((id) => new ObjectId(id)) } }, {
+      projection: { name: 1, email: 1, role: 1, sellerStatus: 1 },
+    })
+    .toArray();
+  const sellerById = new Map(sellers.map((seller) => [seller._id.toString(), seller]));
+  return { items: items.map((listing) => ({ ...listing, seller: sellerById.get(listing.sellerId) ?? null })), total };
 };
 
 // Admin sets the status of a listing. approved/rejected notify the

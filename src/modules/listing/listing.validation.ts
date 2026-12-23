@@ -52,16 +52,22 @@ export const adminListingsQuerySchema = z.object({
       message: "status must be pending, approved, sold or rejected",
     })
     .optional(),
+  search: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(100).optional(),
+  sellerId: z.string().trim().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 // PATCH /listings/:id/status — the admin review decision.
-export const listingStatusSchema = z.object({
-  status: z.enum(["approved", "rejected", "sold"], {
-    message: "status must be approved, rejected or sold",
+export const listingStatusSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("approved") }),
+  z.object({
+    status: z.literal("rejected"),
+    reason: z.string().trim().min(3, "Provide a rejection reason").max(500),
   }),
-});
+  z.object({ status: z.literal("sold") }),
+]);
 
 // PATCH /listings/:id/feature — { featured } defaults to true.
 export const featureSchema = z.object({

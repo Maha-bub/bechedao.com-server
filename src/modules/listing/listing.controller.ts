@@ -92,17 +92,17 @@ export const removeListing = async (req: Request, res: Response) => {
 };
 
 export const getAdminListings = async (req: Request, res: Response) => {
-  const { status, page, limit } = parse(
+  const query = parse(
     adminListingsQuerySchema,
     req.query,
     "Invalid query",
   );
-  const { items, total } = await adminListings(status, page, limit);
+  const { items, total } = await adminListings(query);
   sendResponse(res, 200, "Listings fetched", items, {
-    page,
-    limit,
+    page: query.page,
+    limit: query.limit,
     total,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
+    totalPages: Math.max(1, Math.ceil(total / query.limit)),
   });
 };
 
