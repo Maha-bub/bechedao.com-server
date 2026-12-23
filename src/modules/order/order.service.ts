@@ -88,3 +88,7 @@ const listOrders = async (
 // The signed-in buyer's own orders.
 export const getMyOrders = (buyerId: string, page: number, limit: number) =>
   listOrders({ buyerId }, page, limit);
+
+// Approved seller: orders placed on their listings.
+export const getMySales = (sellerId: string, page: number, limit: number) =>
+  listOrders({ sellerId }, page, limit);

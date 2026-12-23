@@ -1,9 +1,14 @@
 import { Router } from "express";
 
+import { requireApprovedSeller } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { getMyOrdersController, postOrder } from "./order.controller.js";
+import {
+  getMyOrdersController,
+  getMySalesController,
+  postOrder,
+} from "./order.controller.js";
 import { orderCreateSchema } from "./order.validation.js";
 
 export const orderRouter = Router();
@@ -18,3 +23,11 @@ orderRouter.post(
 
 // Logged in: orders I placed. Fixed path, declared before /:id.
 orderRouter.get("/my", verifyToken, catchAsync(getMyOrdersController));
+
+// Approved seller: orders on my listings. Fixed path, before /:id.
+orderRouter.get(
+  "/sales",
+  verifyToken,
+  requireApprovedSeller,
+  catchAsync(getMySalesController),
+);
