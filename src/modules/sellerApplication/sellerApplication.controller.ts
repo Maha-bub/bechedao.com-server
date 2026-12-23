@@ -45,6 +45,7 @@ export const patchApplication = async (req: Request, res: Response) => {
   const application = await decideApplication(
     parseId(req.params.id),
     req.body.status,
+    req.body.reason,
   );
   sendResponse(
     res,

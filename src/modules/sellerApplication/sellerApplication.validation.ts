@@ -12,11 +12,13 @@ export const applicationCreateSchema = z.object({
 });
 
 // PATCH /seller-applications/:id — the admin decision.
-export const applicationDecisionSchema = z.object({
-  status: z.enum(["approved", "rejected"], {
-    message: "status must be approved or rejected",
+export const applicationDecisionSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("approved") }),
+  z.object({
+    status: z.literal("rejected"),
+    reason: z.string().trim().min(3, "Provide a rejection reason").max(500),
   }),
-});
+]);
 
 // GET /seller-applications — admin list filters.
 export const applicationListQuerySchema = z.object({

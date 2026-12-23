@@ -115,6 +115,7 @@ export const listApplications = async (
 export const decideApplication = async (
   id: ObjectId,
   status: "approved" | "rejected",
+  reason?: string,
 ) => {
   const db = await getDb();
   const application = await db
@@ -160,13 +161,21 @@ export const decideApplication = async (
       db,
       application.userId,
       "Seller application rejected",
-      "Your seller application was rejected. Review your details and apply again.",
+      `Your seller application was rejected. Reason: ${reason}`,
       "application",
     );
   }
 
-  await db
-    .collection("sellerApplications")
-    .updateOne({ _id: id }, { $set: { status, updatedAt: now } });
+  await db.collection("sellerApplications").updateOne(
+    { _id: id },
+    {
+      $set: {
+        status,
+        updatedAt: now,
+        ...(status === "rejected" && { rejectionReason: reason }),
+      },
+      ...(status === "approved" && { $unset: { rejectionReason: "" } }),
+    },
+  );
   return db.collection("sellerApplications").findOne({ _id: id });
 };
