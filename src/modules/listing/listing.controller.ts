@@ -11,12 +11,14 @@ import {
   getListingById,
   getOwnListings,
   searchListings,
+  setListingStatus,
   updateListing,
 } from "./listing.service.js";
 import {
   adminListingsQuerySchema,
   listingCreateSchema,
   listingQuerySchema,
+  listingStatusSchema,
   listingUpdateSchema,
   myListingsQuerySchema,
 } from "./listing.validation.js";
@@ -100,4 +102,12 @@ export const getAdminListings = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   });
+};
+
+export const patchListingStatus = async (req: Request, res: Response) => {
+  const listing = await setListingStatus(
+    parseId(req.params.id),
+    req.body.status,
+  );
+  sendResponse(res, 200, `Listing marked ${req.body.status}`, listing);
 };

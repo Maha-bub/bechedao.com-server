@@ -3,6 +3,7 @@ import type { Document, ObjectId } from "mongodb";
 import { getDb } from "../../config/db.js";
 import type { AuthUser } from "../../middlewares/verifyToken.js";
 import { AppError } from "../../utils/AppError.js";
+import { notify } from "../../utils/notify.js";
 // User text goes into $regex — escape the metacharacters first so a
 // search for "c++" does not become an invalid pattern.
 const escapeRegex = (text: string): string =>
@@ -263,4 +264,34 @@ export const adminListings = async (
     db.collection("listings").countDocuments(filter),
   ]);
   return { items, total };
+};
+
+// Admin sets the status of a listing. approved/rejected notify the
+// seller (section 2.4); sold is the marker for completed sales.
+export const setListingStatus = async (
+  id: ObjectId,
+  status: "approved" | "rejected" | "sold",
+) => {
+  const db = await getDb();
+  const listing = await db.collection("listings").findOne({ _id: id });
+  if (!listing || listing.isDeleted) {
+    throw new AppError(404, "Listing not found");
+  }
+
+  await db.collection("listings").updateOne(
+    { _id: id },
+    { $set: { status, updatedAt: new Date() } },
+  );
+
+  if (status === "approved" || status === "rejected") {
+    await notify(
+      db,
+      listing.sellerId,
+      `Listing ${status}`,
+      `Your listing "${listing.title}" was ${status}.`,
+      "listing",
+    );
+  }
+
+  return db.collection("listings").findOne({ _id: id });
 };

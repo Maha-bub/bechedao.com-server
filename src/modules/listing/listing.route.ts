@@ -14,11 +14,13 @@ import {
   getListings,
   getMyListings,
   patchListing,
+  patchListingStatus,
   postListing,
   removeListing,
 } from "./listing.controller.js";
 import {
   listingCreateSchema,
+  listingStatusSchema,
   listingUpdateSchema,
 } from "./listing.validation.js";
 
@@ -56,6 +58,16 @@ listingRouter.get(
   verifyToken,
   requireRole("admin"),
   catchAsync(getAdminListings),
+);
+
+// Admin: approve / reject / mark sold — notifies the seller on
+// approve and reject.
+listingRouter.patch(
+  "/:id/status",
+  verifyToken,
+  requireRole("admin"),
+  validateBody(listingStatusSchema),
+  catchAsync(patchListingStatus),
 );
 
 // Public: one listing (owner and admin can also open their own

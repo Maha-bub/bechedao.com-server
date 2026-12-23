@@ -55,3 +55,10 @@ export const adminListingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+// PATCH /listings/:id/status — the admin review decision.
+export const listingStatusSchema = z.object({
+  status: z.enum(["approved", "rejected", "sold"], {
+    message: "status must be approved, rejected or sold",
+  }),
+});
