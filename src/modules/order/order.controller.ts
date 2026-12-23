@@ -1,11 +1,12 @@
 import type { Request, Response } from "express";
 
-import { parse } from "../../middlewares/validate.js";
+import { parse, parseId } from "../../middlewares/validate.js";
 import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createOrder,
   getAllOrders,
+  getOrderById,
   getMyOrders,
   getMySales,
 } from "./order.service.js";
@@ -47,4 +48,9 @@ export const getOrders = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   });
+};
+
+export const getOrder = async (req: Request, res: Response) => {
+  const order = await getOrderById(parseId(req.params.id), authUser(req));
+  sendResponse(res, 200, "Order fetched", order);
 };

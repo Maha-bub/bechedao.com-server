@@ -5,6 +5,7 @@ import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
+  getOrder,
   getMyOrdersController,
   getMySalesController,
   getOrders,
@@ -35,3 +36,6 @@ orderRouter.get(
 
 // Admin: every order.
 orderRouter.get("/", verifyToken, requireRole("admin"), catchAsync(getOrders));
+
+// Buyer, seller or admin: one order they are involved in.
+orderRouter.get("/:id", verifyToken, catchAsync(getOrder));

@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 
 import { getDb } from "../../config/db.js";
+import type { AuthUser } from "../../middlewares/verifyToken.js";
 import { AppError } from "../../utils/AppError.js";
 import { notify } from "../../utils/notify.js";
 
@@ -96,3 +97,20 @@ export const getMySales = (sellerId: string, page: number, limit: number) =>
 // Admin: every order.
 export const getAllOrders = (page: number, limit: number) =>
   listOrders({}, page, limit);
+
+// One order — the buyer, the seller or an admin may open it.
+export const getOrderById = async (id: ObjectId, user: AuthUser) => {
+  const db = await getDb();
+  const order = await db.collection("orders").findOne({ _id: id });
+  if (!order) {
+    throw new AppError(404, "Order not found");
+  }
+  const involved =
+    order.buyerId === user.id ||
+    order.sellerId === user.id ||
+    user.role === "admin";
+  if (!involved) {
+    throw new AppError(403, "This is not your order");
+  }
+  return order;
+};
