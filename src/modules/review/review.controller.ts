@@ -6,6 +6,7 @@ import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createReview,
   getFeaturedReviews,
+  getMyReviews,
   getReviewsForSeller,
 } from "./review.service.js";
 import {
@@ -40,4 +41,23 @@ export const getSellerReviews = async (req: Request, res: Response) => {
 export const postReview = async (req: Request, res: Response) => {
   const review = await createReview(authUser(req).id, req.body);
   sendResponse(res, 201, "Review submitted", review);
+};
+
+export const getMyReviewsController = async (req: Request, res: Response) => {
+  const { page, limit } = parse(
+    reviewListQuerySchema,
+    req.query,
+    "Invalid query",
+  );
+  const { items, total } = await getMyReviews(
+    authUser(req).id,
+    page,
+    limit,
+  );
+  sendResponse(res, 200, "Your reviews fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 };

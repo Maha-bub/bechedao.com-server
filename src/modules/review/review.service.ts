@@ -40,6 +40,10 @@ export const getReviewsForSeller = (
   limit: number,
 ) => listReviews({ sellerId }, page, limit);
 
+// The signed-in user's own reviews.
+export const getMyReviews = (userId: string, page: number, limit: number) =>
+  listReviews({ userId }, page, limit);
+
 // Section 2.4: only the buyer, only when the order is delivered, only
 // once per order, rating 1 to 5. The order supplies listing and
 // seller — they never come from the body.

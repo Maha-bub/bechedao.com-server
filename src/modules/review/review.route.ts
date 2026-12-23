@@ -3,7 +3,7 @@ import { Router } from "express";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { getFeatured, getSellerReviews, postReview } from "./review.controller.js";
+import { getFeatured, getMyReviewsController, getSellerReviews, postReview } from "./review.controller.js";
 import { reviewCreateSchema } from "./review.validation.js";
 
 export const reviewRouter = Router();
@@ -15,6 +15,9 @@ reviewRouter.post(
   validateBody(reviewCreateSchema),
   catchAsync(postReview),
 );
+
+// Logged in: reviews I wrote. Fixed path, before /:id.
+reviewRouter.get("/my", verifyToken, catchAsync(getMyReviewsController));
 
 // Public: the strongest recent reviews for the home page. Fixed path,
 // declared before /:id.
