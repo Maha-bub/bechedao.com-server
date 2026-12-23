@@ -1,8 +1,14 @@
 import type { Request, Response } from "express";
 
 import { authUser } from "../../middlewares/verifyToken.js";
+import { parse } from "../../middlewares/validate.js";
 import { sendResponse } from "../../utils/sendResponse.js";
-import { createApplication, getOwnApplication } from "./sellerApplication.service.js";
+import {
+  createApplication,
+  getOwnApplication,
+  listApplications,
+} from "./sellerApplication.service.js";
+import { applicationListQuerySchema } from "./sellerApplication.validation.js";
 
 export const postApplication = async (req: Request, res: Response) => {
   const application = await createApplication(authUser(req).id, req.body);
@@ -17,4 +23,19 @@ export const getMyApplication = async (req: Request, res: Response) => {
     application ? "Application fetched" : "No application yet",
     application,
   );
+};
+
+export const getApplications = async (req: Request, res: Response) => {
+  const { status, page, limit } = parse(
+    applicationListQuerySchema,
+    req.query,
+    "Invalid query",
+  );
+  const { items, total } = await listApplications(status, page, limit);
+  sendResponse(res, 200, "Applications fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 };

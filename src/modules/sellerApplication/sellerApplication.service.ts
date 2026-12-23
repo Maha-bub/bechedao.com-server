@@ -52,3 +52,24 @@ export const getOwnApplication = async (userId: string) => {
     .collection("sellerApplications")
     .findOne({ userId }, { sort: { createdAt: -1 } });
 };
+
+// Admin: applications, newest first, optional status filter.
+export const listApplications = async (
+  status: string | undefined,
+  page: number,
+  limit: number,
+) => {
+  const db = await getDb();
+  const filter = status ? { status } : {};
+  const [items, total] = await Promise.all([
+    db
+      .collection("sellerApplications")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    db.collection("sellerApplications").countDocuments(filter),
+  ]);
+  return { items, total };
+};

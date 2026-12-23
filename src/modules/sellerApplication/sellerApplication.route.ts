@@ -1,9 +1,11 @@
 import { Router } from "express";
 
+import { requireRole } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
+  getApplications,
   getMyApplication,
   postApplication,
 } from "./sellerApplication.controller.js";
@@ -21,3 +23,11 @@ sellerApplicationRouter.post(
 
 // Logged in: own latest application. Declared before /:id.
 sellerApplicationRouter.get("/me", verifyToken, catchAsync(getMyApplication));
+
+// Admin: every application, optional ?status= filter.
+sellerApplicationRouter.get(
+  "/",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(getApplications),
+);
