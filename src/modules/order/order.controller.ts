@@ -6,6 +6,7 @@ import { sendResponse } from "../../utils/sendResponse.js";
 import {
   cancelOrder,
   createOrder,
+  deliverOrder,
   getAllOrders,
   getOrderById,
   getMyOrders,
@@ -65,4 +66,9 @@ export const patchCancel = async (req: Request, res: Response) => {
 export const patchShipped = async (req: Request, res: Response) => {
   const order = await shipOrder(parseId(req.params.id), authUser(req));
   sendResponse(res, 200, "Order shipped", order);
+};
+
+export const patchDelivered = async (req: Request, res: Response) => {
+  const order = await deliverOrder(parseId(req.params.id), authUser(req));
+  sendResponse(res, 200, "Order delivered", order);
 };

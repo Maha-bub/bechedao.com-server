@@ -10,6 +10,7 @@ import {
   getMySalesController,
   getOrders,
   patchCancel,
+  patchDelivered,
   patchShipped,
   postOrder,
 } from "./order.controller.js";
@@ -51,4 +52,11 @@ orderRouter.patch(
   verifyToken,
   requireApprovedSeller,
   catchAsync(patchShipped),
+);
+
+// Buyer or seller: mark a shipped order delivered.
+orderRouter.patch(
+  "/:id/delivered",
+  verifyToken,
+  catchAsync(patchDelivered),
 );

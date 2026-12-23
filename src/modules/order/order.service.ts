@@ -167,3 +167,22 @@ export const shipOrder = async (id: ObjectId, user: AuthUser) => {
     );
   return db.collection("orders").findOne({ _id: id });
 };
+
+// Buyer or seller marks a shipped order as delivered (section 2.4).
+export const deliverOrder = async (id: ObjectId, user: AuthUser) => {
+  const { db, order } = await ownOrder(id, user);
+  if (order.status !== "shipped") {
+    throw new AppError(
+      409,
+      `Only a shipped order can be delivered, this one is ${order.status}`,
+    );
+  }
+
+  await db
+    .collection("orders")
+    .updateOne(
+      { _id: id },
+      { $set: { status: "delivered", updatedAt: new Date() } },
+    );
+  return db.collection("orders").findOne({ _id: id });
+};
