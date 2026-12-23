@@ -5,6 +5,7 @@ import { getDb } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { categoryRouter } from "./modules/category/category.route.js";
+import { listingRouter } from "./modules/listing/listing.route.js";
 import { sellerApplicationRouter } from "./modules/sellerApplication/sellerApplication.route.js";
 import { userRouter } from "./modules/user/user.route.js";
 import { sendResponse } from "./utils/sendResponse.js";
@@ -36,6 +37,7 @@ app.get("/api/v1/health", async (_req, res) => {
 app.use("/api/v1/categories", categoryRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/seller-applications", sellerApplicationRouter);
+app.use("/api/v1/listings", listingRouter);
 
 app.use(notFound);
 app.use(errorHandler);

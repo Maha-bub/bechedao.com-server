@@ -32,47 +32,38 @@ const jwks = createRemoteJWKSet(
   new URL(`${env.clientUrl}/api/auth/jwks`),
 );
 
-const unauthorized = (res: Response, message: string) =>
-  res.status(401).json({ success: false, message, data: null });
-
-// Verifies the Bearer token (signature, issuer, audience, expiry), then
-// loads the user from the database by the token subject.
-export const verifyToken = async (
-  req: Request,
-  res: Response,
-  next: (error?: unknown) => void,
-) => {
-  const header = req.headers.authorization;
-  if (!header?.startsWith("Bearer ")) {
-    return unauthorized(res, "Authentication required");
-  }
-
-  let sub: string | undefined;
+// Verifies signature, issuer, audience and expiry, then loads the user
+// from the database by the token subject. Throws AppError(401) with a
+// specific message when anything is wrong.
+const authenticate = async (token: string): Promise<AuthUser> => {
+  let subject: string | undefined;
   try {
-    const { payload } = await jwtVerify(header.slice(7), jwks, {
+    const { payload } = await jwtVerify(token, jwks, {
       issuer: env.clientUrl,
       audience: env.clientUrl,
     });
-    sub = payload.sub;
+    subject = payload.sub;
   } catch {
-    return unauthorized(res, "Invalid or expired token");
+    throw new AppError(401, "Invalid or expired token");
   }
 
-  if (!sub || !ObjectId.isValid(sub)) {
-    return unauthorized(res, "Invalid token subject");
+  if (!subject || !ObjectId.isValid(subject)) {
+    throw new AppError(401, "Invalid token subject");
   }
 
   // Everything from here on uses the database, not the token claims.
   const db = await getDb();
-  const user = await db.collection("users").findOne({ _id: new ObjectId(sub) });
+  const user = await db
+    .collection("users")
+    .findOne({ _id: new ObjectId(subject) });
   if (!user) {
-    return unauthorized(res, "Account no longer exists");
+    throw new AppError(401, "Account no longer exists");
   }
   if (user.isBanned) {
-    return unauthorized(res, "Account is banned");
+    throw new AppError(401, "Account is banned");
   }
 
-  req.user = {
+  return {
     _id: user._id,
     id: user._id.toString(),
     email: user.email,
@@ -81,8 +72,43 @@ export const verifyToken = async (
     sellerStatus: user.sellerStatus,
     isBanned: user.isBanned ?? false,
   };
+};
 
-  next();
+// Required auth: Bearer token or 401 (through the error handler).
+export const verifyToken = async (
+  req: Request,
+  res: Response,
+  next: (error?: unknown) => void,
+) => {
+  try {
+    const header = req.headers.authorization;
+    if (!header?.startsWith("Bearer ")) {
+      throw new AppError(401, "Authentication required");
+    }
+    req.user = await authenticate(header.slice(7));
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Optional auth for public endpoints: a valid token personalizes the
+// response (own non-public rows become visible); a missing, invalid or
+// banned token simply means "anonymous".
+export const optionalToken = async (
+  req: Request,
+  _res: Response,
+  next: (error?: unknown) => void,
+) => {
+  try {
+    const header = req.headers.authorization;
+    if (header?.startsWith("Bearer ")) {
+      req.user = await authenticate(header.slice(7));
+    }
+    next();
+  } catch {
+    next();
+  }
 };
 
 // For controllers that ran behind verifyToken: gives them the user without

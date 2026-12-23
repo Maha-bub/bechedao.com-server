@@ -1,0 +1,81 @@
+import type { Document } from "mongodb";
+
+import { getDb } from "../../config/db.js";
+import type { AuthUser } from "../../middlewares/verifyToken.js";
+
+// User text goes into $regex — escape the metacharacters first so a
+// search for "c++" does not become an invalid pattern.
+const escapeRegex = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Public rows are approved and not deleted. A logged-in user also sees
+// their own non-public listings; an admin sees everything not deleted.
+export const visibilityFilter = (user?: AuthUser): Document => {
+  if (!user) return { status: "approved", isDeleted: false };
+  if (user.role === "admin") return { isDeleted: false };
+  return {
+    isDeleted: false,
+    $or: [{ status: "approved" }, { sellerId: user.id }],
+  };
+};
+
+export type ListingQuery = {
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  condition?: string;
+  location?: string;
+  sort: "price_asc" | "price_desc" | "newest" | "popular";
+  page: number;
+  limit: number;
+};
+
+// The main browse query: filters, sort, pagination, meta totals.
+export const searchListings = async (query: ListingQuery, user?: AuthUser) => {
+  const db = await getDb();
+  const filter: Document = visibilityFilter(user);
+
+  if (query.category) filter.category = query.category;
+  if (query.condition) filter.condition = query.condition;
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    filter.price = {
+      ...(query.minPrice !== undefined && { $gte: query.minPrice }),
+      ...(query.maxPrice !== undefined && { $lte: query.maxPrice }),
+    };
+  }
+  if (query.location) {
+    filter.location = { $regex: escapeRegex(query.location), $options: "i" };
+  }
+  if (query.search) {
+    // The visibility filter may already use $or at the top level, so the
+    // search condition goes into $and instead of overwriting it.
+    const pattern = { $regex: escapeRegex(query.search), $options: "i" };
+    filter.$and = [
+      ...(filter.$and ?? []),
+      { $or: [{ title: pattern }, { description: pattern }] },
+    ];
+  }
+
+  const sort: Document =
+    query.sort === "price_asc"
+      ? { price: 1 }
+      : query.sort === "price_desc"
+        ? { price: -1 }
+        : query.sort === "popular"
+          ? { views: -1 }
+          : { createdAt: -1 };
+
+  const [items, total] = await Promise.all([
+    db
+      .collection("listings")
+      .find(filter)
+      .sort(sort)
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
+      .toArray(),
+    db.collection("listings").countDocuments(filter),
+  ]);
+
+  return { items, total };
+};
