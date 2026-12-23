@@ -1,11 +1,13 @@
 import { Router } from "express";
 
-import { verifyToken } from "../../middlewares/verifyToken.js";
+import { requireRole } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
+import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
   deleteMyWishlist,
   getMe,
+  getUsers,
   getMyWishlist,
   patchMe,
   postMyWishlist,
@@ -34,4 +36,12 @@ userRouter.delete(
   verifyToken,
   validateBody(wishlistItemSchema),
   catchAsync(deleteMyWishlist),
+);
+
+// Admin list of every user.
+userRouter.get(
+  "/",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(getUsers),
 );

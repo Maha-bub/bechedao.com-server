@@ -1,15 +1,17 @@
 import type { Request, Response } from "express";
 
 import { authUser } from "../../middlewares/verifyToken.js";
-import { parseId } from "../../middlewares/validate.js";
+import { parse, parseId } from "../../middlewares/validate.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   addToWishlist,
   getOwnProfile,
   getWishlist,
+  listUsers,
   removeFromWishlist,
   updateOwnProfile,
 } from "./user.service.js";
+import { listUsersQuerySchema } from "./user.validation.js";
 
 export const getMe = async (req: Request, res: Response) => {
   const user = await getOwnProfile(authUser(req)._id);
@@ -40,4 +42,15 @@ export const deleteMyWishlist = async (req: Request, res: Response) => {
     parseId(req.body.listingId),
   );
   sendResponse(res, 200, "Removed from wishlist", listings);
+};
+
+export const getUsers = async (req: Request, res: Response) => {
+  const { page, limit } = parse(listUsersQuerySchema, req.query, "Invalid query");
+  const { items, total } = await listUsers(page, limit);
+  sendResponse(res, 200, "Users fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 };

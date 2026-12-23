@@ -76,3 +76,20 @@ export const removeFromWishlist = async (id: ObjectId, listingId: ObjectId) => {
   await db.collection("users").updateOne({ _id: id }, update);
   return getWishlist(id);
 };
+
+// Admin: every user, newest first, paginated.
+export const listUsers = async (page: number, limit: number) => {
+  const db = await getDb();
+  const filter = {};
+  const [items, total] = await Promise.all([
+    db
+      .collection("users")
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    db.collection("users").countDocuments(filter),
+  ]);
+  return { items, total };
+};
