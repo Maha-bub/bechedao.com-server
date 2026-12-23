@@ -5,6 +5,7 @@ import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createReview,
+  getAllReviews,
   getFeaturedReviews,
   getMyReviews,
   getReviewsForSeller,
@@ -55,6 +56,21 @@ export const getMyReviewsController = async (req: Request, res: Response) => {
     limit,
   );
   sendResponse(res, 200, "Your reviews fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
+};
+
+export const getReviews = async (req: Request, res: Response) => {
+  const { page, limit } = parse(
+    reviewListQuerySchema,
+    req.query,
+    "Invalid query",
+  );
+  const { items, total } = await getAllReviews(page, limit);
+  sendResponse(res, 200, "Reviews fetched", items, {
     page,
     limit,
     total,

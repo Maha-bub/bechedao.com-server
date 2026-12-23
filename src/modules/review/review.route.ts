@@ -1,9 +1,16 @@
 import { Router } from "express";
 
+import { requireRole } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { getFeatured, getMyReviewsController, getSellerReviews, postReview } from "./review.controller.js";
+import {
+  getFeatured,
+  getMyReviewsController,
+  getReviews,
+  getSellerReviews,
+  postReview,
+} from "./review.controller.js";
 import { reviewCreateSchema } from "./review.validation.js";
 
 export const reviewRouter = Router();
@@ -18,6 +25,9 @@ reviewRouter.post(
 
 // Logged in: reviews I wrote. Fixed path, before /:id.
 reviewRouter.get("/my", verifyToken, catchAsync(getMyReviewsController));
+
+// Admin: every review.
+reviewRouter.get("/", verifyToken, requireRole("admin"), catchAsync(getReviews));
 
 // Public: the strongest recent reviews for the home page. Fixed path,
 // declared before /:id.

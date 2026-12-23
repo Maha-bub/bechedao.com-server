@@ -44,6 +44,10 @@ export const getReviewsForSeller = (
 export const getMyReviews = (userId: string, page: number, limit: number) =>
   listReviews({ userId }, page, limit);
 
+// Admin: every review.
+export const getAllReviews = (page: number, limit: number) =>
+  listReviews({}, page, limit);
+
 // Section 2.4: only the buyer, only when the order is delivered, only
 // once per order, rating 1 to 5. The order supplies listing and
 // seller — they never come from the body.
