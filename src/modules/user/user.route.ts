@@ -12,11 +12,13 @@ import {
   getMyWishlist,
   patchMe,
   patchUserBan,
+  patchUserPromote,
   postMyWishlist,
 } from "./user.controller.js";
 import {
   banSchema,
   profileUpdateSchema,
+  promoteSchema,
   wishlistItemSchema,
 } from "./user.validation.js";
 
@@ -67,4 +69,13 @@ userRouter.patch(
   requireRole("admin"),
   validateBody(banSchema),
   catchAsync(patchUserBan),
+);
+
+// Admin: promote to seller (auto-approves) or admin.
+userRouter.patch(
+  "/:id/promote",
+  verifyToken,
+  requireRole("admin"),
+  validateBody(promoteSchema),
+  catchAsync(patchUserPromote),
 );

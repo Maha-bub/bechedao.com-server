@@ -125,3 +125,20 @@ export const setBan = async (id: ObjectId, banned: boolean) => {
   }
   return db.collection("users").findOne({ _id: id });
 };
+
+// Admin promotes a user. seller also flips sellerStatus to approved so
+// requireApprovedSeller lets them straight in.
+export const promoteUser = async (id: ObjectId, role: "seller" | "admin") => {
+  const db = await getDb();
+  const set: Document =
+    role === "seller"
+      ? { role, sellerStatus: "approved" }
+      : { role };
+  const result = await db
+    .collection("users")
+    .updateOne({ _id: id }, { $set: { ...set, updatedAt: new Date() } });
+  if (result.matchedCount === 0) {
+    throw new AppError(404, "User not found");
+  }
+  return db.collection("users").findOne({ _id: id });
+};

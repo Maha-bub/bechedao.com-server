@@ -27,3 +27,11 @@ export const listUsersQuerySchema = z.object({
 export const banSchema = z.object({
   banned: z.boolean().default(true),
 });
+
+// PATCH /users/:id/promote — grant a higher role.
+// Promoting to seller also approves them, like an application approval.
+export const promoteSchema = z.object({
+  role: z.enum(["seller", "admin"], {
+    message: "role must be seller or admin",
+  }),
+});
