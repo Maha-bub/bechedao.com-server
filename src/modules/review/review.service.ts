@@ -48,6 +48,16 @@ export const getMyReviews = (userId: string, page: number, limit: number) =>
 export const getAllReviews = (page: number, limit: number) =>
   listReviews({}, page, limit);
 
+// Admin removes a review.
+export const deleteReview = async (id: ObjectId) => {
+  const db = await getDb();
+  const result = await db.collection("reviews").deleteOne({ _id: id });
+  if (result.deletedCount === 0) {
+    throw new AppError(404, "Review not found");
+  }
+  return { _id: id };
+};
+
 // Section 2.4: only the buyer, only when the order is delivered, only
 // once per order, rating 1 to 5. The order supplies listing and
 // seller — they never come from the body.

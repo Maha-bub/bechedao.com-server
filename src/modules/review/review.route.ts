@@ -10,6 +10,7 @@ import {
   getReviews,
   getSellerReviews,
   postReview,
+  removeReview,
 } from "./review.controller.js";
 import { reviewCreateSchema } from "./review.validation.js";
 
@@ -28,6 +29,14 @@ reviewRouter.get("/my", verifyToken, catchAsync(getMyReviewsController));
 
 // Admin: every review.
 reviewRouter.get("/", verifyToken, requireRole("admin"), catchAsync(getReviews));
+
+// Admin: remove a review.
+reviewRouter.delete(
+  "/:id",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(removeReview),
+);
 
 // Public: the strongest recent reviews for the home page. Fixed path,
 // declared before /:id.

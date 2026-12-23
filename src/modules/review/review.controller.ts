@@ -1,10 +1,11 @@
 import type { Request, Response } from "express";
 
-import { parse } from "../../middlewares/validate.js";
+import { parse, parseId } from "../../middlewares/validate.js";
 import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createReview,
+  deleteReview,
   getAllReviews,
   getFeaturedReviews,
   getMyReviews,
@@ -76,4 +77,9 @@ export const getReviews = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   });
+};
+
+export const removeReview = async (req: Request, res: Response) => {
+  const result = await deleteReview(parseId(req.params.id));
+  sendResponse(res, 200, "Review deleted", result);
 };
