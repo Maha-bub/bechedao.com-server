@@ -116,19 +116,54 @@ export const listUsers = async (query: UserListQuery) => {
 // Admin: one user plus the orders they placed or received.
 export const getUserWithOrders = async (id: ObjectId) => {
   const db = await getDb();
-  const user = await db.collection("users").findOne({ _id: id });
+  const user = await db.collection("users").findOne(
+    { _id: id },
+    {
+      projection: {
+        name: 1,
+        email: 1,
+        image: 1,
+        role: 1,
+        sellerStatus: 1,
+        isBanned: 1,
+        createdAt: 1,
+        phone: 1,
+        address: 1,
+        businessName: 1,
+        businessDescription: 1,
+      },
+    },
+  );
   if (!user) {
     throw new AppError(404, "User not found");
   }
 
   const userId = id.toString();
-  const orders = await db
-    .collection("orders")
-    .find({ $or: [{ buyerId: userId }, { sellerId: userId }] })
-    .sort({ createdAt: -1 })
-    .toArray();
+  const [orders, sellerApplication] = await Promise.all([
+    db
+      .collection("orders")
+      .find(
+        { $or: [{ buyerId: userId }, { sellerId: userId }] },
+        {
+          projection: {
+            listingId: 1,
+            title: 1,
+            image: 1,
+            price: 1,
+            status: 1,
+            paymentStatus: 1,
+            createdAt: 1,
+          },
+        },
+      )
+      .sort({ createdAt: -1 })
+      .toArray(),
+    db
+      .collection("sellerApplications")
+      .findOne({ userId }, { sort: { createdAt: -1 } }),
+  ]);
 
-  return { ...user, orders };
+  return { ...user, orders, sellerApplication };
 };
 
 // Admin bans or unbans an account. verifyToken reads isBanned from the
