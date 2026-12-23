@@ -11,6 +11,7 @@ import {
   getMyListings,
   patchListing,
   postListing,
+  removeListing,
 } from "./listing.controller.js";
 import {
   listingCreateSchema,
@@ -57,3 +58,7 @@ listingRouter.patch(
   validateBody(listingUpdateSchema),
   catchAsync(patchListing),
 );
+
+// Owner or admin. The service decides hard vs soft delete from the
+// attached orders, so this route only needs a logged-in user.
+listingRouter.delete("/:id", verifyToken, catchAsync(removeListing));

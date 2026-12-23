@@ -5,6 +5,7 @@ import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createListing,
+  deleteListing,
   getFeaturedListings,
   getListingById,
   getOwnListings,
@@ -70,4 +71,16 @@ export const patchListing = async (req: Request, res: Response) => {
     req.body,
   );
   sendResponse(res, 200, "Listing updated, back in review", listing);
+};
+
+export const removeListing = async (req: Request, res: Response) => {
+  const result = await deleteListing(parseId(req.params.id), authUser(req));
+  sendResponse(
+    res,
+    200,
+    result.softDeleted
+      ? "Listing has orders — hidden instead of deleted"
+      : "Listing deleted",
+    result,
+  );
 };

@@ -3,7 +3,6 @@ import type { Document, ObjectId } from "mongodb";
 import { getDb } from "../../config/db.js";
 import type { AuthUser } from "../../middlewares/verifyToken.js";
 import { AppError } from "../../utils/AppError.js";
-
 // User text goes into $regex — escape the metacharacters first so a
 // search for "c++" does not become an invalid pattern.
 const escapeRegex = (text: string): string =>
@@ -212,4 +211,35 @@ export const updateListing = async (
     { $set: { ...input, status: "pending", updatedAt: new Date() } },
   );
   return db.collection("listings").findOne({ _id: id });
+};
+
+// Owner or admin deletes a listing. With orders attached it becomes a
+// soft delete (isDeleted) so order history keeps working; without orders
+// the document is removed outright.
+export const deleteListing = async (id: ObjectId, user: AuthUser) => {
+  const db = await getDb();
+  const listing = await db.collection("listings").findOne({ _id: id });
+  if (!listing || listing.isDeleted) {
+    throw new AppError(404, "Listing not found");
+  }
+  const isOwner = listing.sellerId === user.id;
+  if (user.role !== "admin" && !isOwner) {
+    throw new AppError(403, "This is not your listing");
+  }
+
+  const orders = await db
+    .collection("orders")
+    .countDocuments({ listingId: id.toString() });
+  if (orders > 0) {
+    await db
+      .collection("listings")
+      .updateOne(
+        { _id: id },
+        { $set: { isDeleted: true, updatedAt: new Date() } },
+      );
+    return { _id: id, softDeleted: true };
+  }
+
+  await db.collection("listings").deleteOne({ _id: id });
+  return { _id: id, softDeleted: false };
 };
