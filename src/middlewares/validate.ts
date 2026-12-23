@@ -33,9 +33,11 @@ export const validateBody =
   };
 
 // Route params are always strings — turn them into an ObjectId or 400.
-export const parseId = (value: string): ObjectId => {
-  if (!ObjectId.isValid(value)) {
+// Express 5 types a param as `string | string[]`, hence the check.
+export const parseId = (value: string | string[]): ObjectId => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw || !ObjectId.isValid(raw)) {
     throw new AppError(400, "Invalid id");
   }
-  return new ObjectId(value);
+  return new ObjectId(raw);
 };

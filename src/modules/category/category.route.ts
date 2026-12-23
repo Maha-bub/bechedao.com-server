@@ -4,8 +4,12 @@ import { requireRole } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { createCategory, getCategories } from "./category.controller.js";
-import { categoryCreateSchema } from "./category.validation.js";
+import {
+  createCategory,
+  getCategories,
+  updateCategoryById,
+} from "./category.controller.js";
+import { categoryCreateSchema, categoryUpdateSchema } from "./category.validation.js";
 
 export const categoryRouter = Router();
 
@@ -19,4 +23,13 @@ categoryRouter.post(
   requireRole("admin"),
   validateBody(categoryCreateSchema),
   catchAsync(createCategory),
+);
+
+// Admin only. Renaming also updates listings that use the old name.
+categoryRouter.patch(
+  "/:id",
+  verifyToken,
+  requireRole("admin"),
+  validateBody(categoryUpdateSchema),
+  catchAsync(updateCategoryById),
 );
