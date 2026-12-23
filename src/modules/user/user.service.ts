@@ -93,3 +93,21 @@ export const listUsers = async (page: number, limit: number) => {
   ]);
   return { items, total };
 };
+
+// Admin: one user plus the orders they placed or received.
+export const getUserWithOrders = async (id: ObjectId) => {
+  const db = await getDb();
+  const user = await db.collection("users").findOne({ _id: id });
+  if (!user) {
+    throw new AppError(404, "User not found");
+  }
+
+  const userId = id.toString();
+  const orders = await db
+    .collection("orders")
+    .find({ $or: [{ buyerId: userId }, { sellerId: userId }] })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  return { ...user, orders };
+};

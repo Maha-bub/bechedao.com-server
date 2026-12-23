@@ -7,6 +7,7 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import {
   deleteMyWishlist,
   getMe,
+  getUser,
   getUsers,
   getMyWishlist,
   patchMe,
@@ -44,4 +45,12 @@ userRouter.get(
   verifyToken,
   requireRole("admin"),
   catchAsync(getUsers),
+);
+
+// Admin: one user with their orders.
+userRouter.get(
+  "/:id",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(getUser),
 );

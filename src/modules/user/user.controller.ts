@@ -6,6 +6,7 @@ import { sendResponse } from "../../utils/sendResponse.js";
 import {
   addToWishlist,
   getOwnProfile,
+  getUserWithOrders,
   getWishlist,
   listUsers,
   removeFromWishlist,
@@ -53,4 +54,9 @@ export const getUsers = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   });
+};
+
+export const getUser = async (req: Request, res: Response) => {
+  const user = await getUserWithOrders(parseId(req.params.id));
+  sendResponse(res, 200, "User fetched", user);
 };
