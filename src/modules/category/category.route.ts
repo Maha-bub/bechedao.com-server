@@ -7,6 +7,7 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import {
   createCategory,
   getCategories,
+  removeCategory,
   updateCategoryById,
 } from "./category.controller.js";
 import { categoryCreateSchema, categoryUpdateSchema } from "./category.validation.js";
@@ -32,4 +33,12 @@ categoryRouter.patch(
   requireRole("admin"),
   validateBody(categoryUpdateSchema),
   catchAsync(updateCategoryById),
+);
+
+// Admin only. Refused while listings still reference the category.
+categoryRouter.delete(
+  "/:id",
+  verifyToken,
+  requireRole("admin"),
+  catchAsync(removeCategory),
 );

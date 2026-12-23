@@ -70,3 +70,27 @@ export const updateCategory = async (
   );
   return db.collection("categories").findOne({ _id: id });
 };
+
+// Admin deletes a category — refused while listings still use it.
+export const deleteCategory = async (id: ObjectId) => {
+  const db = await getDb();
+  const existing = await db
+    .collection("categories")
+    .findOne({ _id: id });
+  if (!existing) {
+    throw new AppError(404, "Category not found");
+  }
+
+  const listings = await db
+    .collection("listings")
+    .countDocuments({ category: existing.name });
+  if (listings > 0) {
+    throw new AppError(
+      409,
+      `Cannot delete: ${listings} listing(s) still use this category`,
+    );
+  }
+
+  await db.collection("categories").deleteOne({ _id: id });
+  return { _id: id, name: existing.name };
+};

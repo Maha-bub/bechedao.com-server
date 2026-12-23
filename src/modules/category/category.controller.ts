@@ -4,6 +4,7 @@ import { parseId } from "../../middlewares/validate.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createCategory as createCategoryService,
+  deleteCategory,
   listCategories,
   updateCategory,
 } from "./category.service.js";
@@ -22,4 +23,10 @@ export const updateCategoryById = async (req: Request, res: Response) => {
   const id = parseId(req.params.id);
   const category = await updateCategory(id, req.body);
   sendResponse(res, 200, "Category updated", category);
+};
+
+export const removeCategory = async (req: Request, res: Response) => {
+  const id = parseId(req.params.id);
+  const category = await deleteCategory(id);
+  sendResponse(res, 200, "Category deleted", category);
 };
