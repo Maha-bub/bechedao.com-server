@@ -62,3 +62,8 @@ export const listingStatusSchema = z.object({
     message: "status must be approved, rejected or sold",
   }),
 });
+
+// PATCH /listings/:id/feature — { featured } defaults to true.
+export const featureSchema = z.object({
+  featured: z.boolean().default(true),
+});

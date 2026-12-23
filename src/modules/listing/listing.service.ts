@@ -295,3 +295,16 @@ export const setListingStatus = async (
 
   return db.collection("listings").findOne({ _id: id });
 };
+
+// Admin features or unfeatures a listing for the home carousel.
+export const setFeatured = async (id: ObjectId, featured: boolean) => {
+  const db = await getDb();
+  const result = await db.collection("listings").updateOne(
+    { _id: id },
+    { $set: { featured, updatedAt: new Date() } },
+  );
+  if (result.matchedCount === 0) {
+    throw new AppError(404, "Listing not found");
+  }
+  return db.collection("listings").findOne({ _id: id });
+};

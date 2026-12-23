@@ -11,11 +11,13 @@ import {
   getListingById,
   getOwnListings,
   searchListings,
+  setFeatured,
   setListingStatus,
   updateListing,
 } from "./listing.service.js";
 import {
   adminListingsQuerySchema,
+  featureSchema,
   listingCreateSchema,
   listingQuerySchema,
   listingStatusSchema,
@@ -110,4 +112,17 @@ export const patchListingStatus = async (req: Request, res: Response) => {
     req.body.status,
   );
   sendResponse(res, 200, `Listing marked ${req.body.status}`, listing);
+};
+
+export const patchListingFeature = async (req: Request, res: Response) => {
+  const listing = await setFeatured(
+    parseId(req.params.id),
+    req.body.featured,
+  );
+  sendResponse(
+    res,
+    200,
+    req.body.featured ? "Listing featured" : "Listing unfeatured",
+    listing,
+  );
 };

@@ -14,11 +14,13 @@ import {
   getListings,
   getMyListings,
   patchListing,
+  patchListingFeature,
   patchListingStatus,
   postListing,
   removeListing,
 } from "./listing.controller.js";
 import {
+  featureSchema,
   listingCreateSchema,
   listingStatusSchema,
   listingUpdateSchema,
@@ -68,6 +70,15 @@ listingRouter.patch(
   requireRole("admin"),
   validateBody(listingStatusSchema),
   catchAsync(patchListingStatus),
+);
+
+// Admin: feature or unfeature for the home carousel.
+listingRouter.patch(
+  "/:id/feature",
+  verifyToken,
+  requireRole("admin"),
+  validateBody(featureSchema),
+  catchAsync(patchListingFeature),
 );
 
 // Public: one listing (owner and admin can also open their own
