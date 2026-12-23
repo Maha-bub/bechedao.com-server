@@ -1,9 +1,17 @@
 import type { Request, Response } from "express";
 
 import { parse } from "../../middlewares/validate.js";
+import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
-import { getFeaturedReviews, getReviewsForSeller } from "./review.service.js";
-import { reviewListQuerySchema } from "./review.validation.js";
+import {
+  createReview,
+  getFeaturedReviews,
+  getReviewsForSeller,
+} from "./review.service.js";
+import {
+  reviewCreateSchema,
+  reviewListQuerySchema,
+} from "./review.validation.js";
 
 export const getFeatured = async (_req: Request, res: Response) => {
   const reviews = await getFeaturedReviews();
@@ -27,4 +35,9 @@ export const getSellerReviews = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   });
+};
+
+export const postReview = async (req: Request, res: Response) => {
+  const review = await createReview(authUser(req).id, req.body);
+  sendResponse(res, 201, "Review submitted", review);
 };

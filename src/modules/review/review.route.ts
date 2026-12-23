@@ -1,9 +1,20 @@
 import { Router } from "express";
 
+import { validateBody } from "../../middlewares/validate.js";
+import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { getFeatured, getSellerReviews } from "./review.controller.js";
+import { getFeatured, getSellerReviews, postReview } from "./review.controller.js";
+import { reviewCreateSchema } from "./review.validation.js";
 
 export const reviewRouter = Router();
+
+// Logged in: review a delivered order I bought.
+reviewRouter.post(
+  "/",
+  verifyToken,
+  validateBody(reviewCreateSchema),
+  catchAsync(postReview),
+);
 
 // Public: the strongest recent reviews for the home page. Fixed path,
 // declared before /:id.

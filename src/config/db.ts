@@ -22,6 +22,11 @@ const ensureIndexes = async (db: Db): Promise<void> => {
       .collection("payments")
       .createIndex({ transactionId: 1 }, { unique: true }),
     db.collection("payments").createIndex({ orderId: 1 }),
+    // Section 2.2: one review per order.
+    db
+      .collection("reviews")
+      .createIndex({ orderId: 1 }, { unique: true }),
+    db.collection("reviews").createIndex({ sellerId: 1, createdAt: -1 }),
   ]);
 };
 
