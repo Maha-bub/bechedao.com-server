@@ -305,16 +305,30 @@ export const adminListings = async (query: AdminListingQuery) => {
 export const setListingStatus = async (
   id: ObjectId,
   status: "approved" | "rejected" | "sold",
+  reason?: string,
 ) => {
   const db = await getDb();
   const listing = await db.collection("listings").findOne({ _id: id });
   if (!listing || listing.isDeleted) {
     throw new AppError(404, "Listing not found");
   }
+  const validTransition =
+    (listing.status === "pending" && ["approved", "rejected"].includes(status)) ||
+    (listing.status === "approved" && status === "sold");
+  if (!validTransition) {
+    throw new AppError(409, `Cannot change listing from ${listing.status} to ${status}`);
+  }
 
   await db.collection("listings").updateOne(
     { _id: id },
-    { $set: { status, updatedAt: new Date() } },
+    {
+      $set: {
+        status,
+        updatedAt: new Date(),
+        ...(status === "rejected" && { rejectionReason: reason }),
+      },
+      ...(status !== "rejected" && { $unset: { rejectionReason: "" } }),
+    },
   );
 
   if (status === "approved" || status === "rejected") {
@@ -322,7 +336,9 @@ export const setListingStatus = async (
       db,
       listing.sellerId,
       `Listing ${status}`,
-      `Your listing "${listing.title}" was ${status}.`,
+      status === "rejected"
+        ? `Your listing "${listing.title}" was rejected. Reason: ${reason}`
+        : `Your listing "${listing.title}" was approved.`,
       "listing",
     );
   }

@@ -110,6 +110,7 @@ export const patchListingStatus = async (req: Request, res: Response) => {
   const listing = await setListingStatus(
     parseId(req.params.id),
     req.body.status,
+    req.body.reason,
   );
   sendResponse(res, 200, `Listing marked ${req.body.status}`, listing);
 };
