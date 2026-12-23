@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 
-import { parseId } from "../../middlewares/validate.js";
+import { parse, parseId } from "../../middlewares/validate.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createCategory as createCategoryService,
@@ -8,10 +8,17 @@ import {
   listCategories,
   updateCategory,
 } from "./category.service.js";
+import { categoryListQuerySchema } from "./category.validation.js";
 
-export const getCategories = async (_req: Request, res: Response) => {
-  const categories = await listCategories();
-  sendResponse(res, 200, "Categories fetched", categories);
+export const getCategories = async (req: Request, res: Response) => {
+  const query = parse(categoryListQuerySchema, req.query, "Invalid query");
+  const { items, total } = await listCategories(query);
+  sendResponse(res, 200, "Categories fetched", items, {
+    page: query.page,
+    limit: query.limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / query.limit)),
+  });
 };
 
 export const createCategory = async (req: Request, res: Response) => {

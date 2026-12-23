@@ -3,10 +3,22 @@ import type { ObjectId } from "mongodb";
 import { getDb } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 
-// Public list, alphabetical.
-export const listCategories = async () => {
+// Public list, searchable and paginated for marketplace and admin screens.
+export const listCategories = async (query: {
+  search?: string;
+  page: number;
+  limit: number;
+}) => {
   const db = await getDb();
-  return db.collection("categories").find({}).sort({ name: 1 }).toArray();
+  const filter = query.search
+    ? { name: { $regex: query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } }
+    : {};
+  const [items, total] = await Promise.all([
+    db.collection("categories").find(filter).sort({ name: 1 })
+      .skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
+    db.collection("categories").countDocuments(filter),
+  ]);
+  return { items, total };
 };
 
 // Admin creates a category; names must be unique.
