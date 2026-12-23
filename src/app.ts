@@ -12,6 +12,7 @@ import { postWebhook } from "./modules/payment/payment.controller.js";
 import { paymentRouter } from "./modules/payment/payment.route.js";
 import { reviewRouter } from "./modules/review/review.route.js";
 import { sellerApplicationRouter } from "./modules/sellerApplication/sellerApplication.route.js";
+import { statsRouter } from "./modules/stats/stats.route.js";
 import { userRouter } from "./modules/user/user.route.js";
 import { catchAsync } from "./utils/catchAsync.js";
 import { sendResponse } from "./utils/sendResponse.js";
@@ -57,6 +58,7 @@ app.use("/api/v1/notifications", notificationRouter);
 app.use("/api/v1/orders", orderRouter);
 app.use("/api/v1/payments", paymentRouter);
 app.use("/api/v1/reviews", reviewRouter);
+app.use("/api/v1/stats", statsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
