@@ -77,6 +77,10 @@ export const patchUserBan = async (req: Request, res: Response) => {
 };
 
 export const patchUserPromote = async (req: Request, res: Response) => {
-  const user = await promoteUser(parseId(req.params.id), req.body.role);
+  const user = await promoteUser(
+    parseId(req.params.id),
+    req.body.role,
+    authUser(req)._id,
+  );
   sendResponse(res, 200, `User promoted to ${req.body.role}`, user);
 };

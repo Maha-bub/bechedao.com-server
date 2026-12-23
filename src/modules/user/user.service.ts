@@ -161,17 +161,28 @@ export const setBan = async (
 
 // Admin promotes a user. seller also flips sellerStatus to approved so
 // requireApprovedSeller lets them straight in.
-export const promoteUser = async (id: ObjectId, role: "seller" | "admin") => {
+export const promoteUser = async (
+  id: ObjectId,
+  role: "seller" | "admin",
+  actorId: ObjectId,
+) => {
   const db = await getDb();
+  if (id.equals(actorId)) {
+    throw new AppError(409, "You cannot change your own account role");
+  }
+  const target = await db.collection("users").findOne({ _id: id });
+  if (!target) {
+    throw new AppError(404, "User not found");
+  }
+  if (target.role === "admin") {
+    throw new AppError(409, "Admin accounts cannot be changed through promotion");
+  }
   const set: Document =
     role === "seller"
       ? { role, sellerStatus: "approved" }
       : { role };
-  const result = await db
+  await db
     .collection("users")
     .updateOne({ _id: id }, { $set: { ...set, updatedAt: new Date() } });
-  if (result.matchedCount === 0) {
-    throw new AppError(404, "User not found");
-  }
   return db.collection("users").findOne({ _id: id });
 };
