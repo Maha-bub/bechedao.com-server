@@ -7,6 +7,7 @@ import {
   addToWishlist,
   getOwnProfile,
   getWishlist,
+  removeFromWishlist,
   updateOwnProfile,
 } from "./user.service.js";
 
@@ -31,4 +32,12 @@ export const postMyWishlist = async (req: Request, res: Response) => {
     parseId(req.body.listingId),
   );
   sendResponse(res, 200, "Added to wishlist", listings);
+};
+
+export const deleteMyWishlist = async (req: Request, res: Response) => {
+  const listings = await removeFromWishlist(
+    authUser(req)._id,
+    parseId(req.body.listingId),
+  );
+  sendResponse(res, 200, "Removed from wishlist", listings);
 };

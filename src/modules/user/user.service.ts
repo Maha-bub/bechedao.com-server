@@ -1,4 +1,4 @@
-import { ObjectId } from "mongodb";
+import { ObjectId, type Document } from "mongodb";
 
 import { getDb } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
@@ -66,5 +66,13 @@ export const addToWishlist = async (id: ObjectId, listingId: ObjectId) => {
   await db
     .collection("users")
     .updateOne({ _id: id }, { $addToSet: { wishlist: listingId.toString() } });
+  return getWishlist(id);
+};
+
+// Remove a listing from the wishlist ($pull ignores unknown ids).
+export const removeFromWishlist = async (id: ObjectId, listingId: ObjectId) => {
+  const db = await getDb();
+  const update: Document = { $pull: { wishlist: listingId.toString() } };
+  await db.collection("users").updateOne({ _id: id }, update);
   return getWishlist(id);
 };
