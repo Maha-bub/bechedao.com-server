@@ -9,6 +9,7 @@ import {
   getMyOrdersController,
   getMySalesController,
   getOrders,
+  patchCancel,
   postOrder,
 } from "./order.controller.js";
 import { orderCreateSchema } from "./order.validation.js";
@@ -39,3 +40,6 @@ orderRouter.get("/", verifyToken, requireRole("admin"), catchAsync(getOrders));
 
 // Buyer, seller or admin: one order they are involved in.
 orderRouter.get("/:id", verifyToken, catchAsync(getOrder));
+
+// Buyer or seller: cancel while still before shipping.
+orderRouter.patch("/:id/cancel", verifyToken, catchAsync(patchCancel));

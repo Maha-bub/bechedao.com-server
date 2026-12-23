@@ -4,6 +4,7 @@ import { parse, parseId } from "../../middlewares/validate.js";
 import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
+  cancelOrder,
   createOrder,
   getAllOrders,
   getOrderById,
@@ -53,4 +54,9 @@ export const getOrders = async (req: Request, res: Response) => {
 export const getOrder = async (req: Request, res: Response) => {
   const order = await getOrderById(parseId(req.params.id), authUser(req));
   sendResponse(res, 200, "Order fetched", order);
+};
+
+export const patchCancel = async (req: Request, res: Response) => {
+  const order = await cancelOrder(parseId(req.params.id), authUser(req));
+  sendResponse(res, 200, "Order cancelled", order);
 };

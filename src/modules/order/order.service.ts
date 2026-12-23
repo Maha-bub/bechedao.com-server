@@ -114,3 +114,33 @@ export const getOrderById = async (id: ObjectId, user: AuthUser) => {
   }
   return order;
 };
+
+// Shared guard for the status changes below: the order must exist and
+// the caller must be its buyer or seller.
+const ownOrder = async (id: ObjectId, user: AuthUser) => {
+  const db = await getDb();
+  const order = await db.collection("orders").findOne({ _id: id });
+  if (!order) {
+    throw new AppError(404, "Order not found");
+  }
+  if (order.buyerId !== user.id && order.sellerId !== user.id) {
+    throw new AppError(403, "This is not your order");
+  }
+  return { db, order };
+};
+
+// Buyer or seller cancels — but only before shipping (section 2.4).
+export const cancelOrder = async (id: ObjectId, user: AuthUser) => {
+  const { db, order } = await ownOrder(id, user);
+  if (!["pending", "confirmed"].includes(order.status)) {
+    throw new AppError(409, `An ${order.status} order cannot be cancelled`);
+  }
+
+  await db
+    .collection("orders")
+    .updateOne(
+      { _id: id },
+      { $set: { status: "cancelled", updatedAt: new Date() } },
+    );
+  return db.collection("orders").findOne({ _id: id });
+};
