@@ -44,9 +44,49 @@ export const getReviewsForSeller = (
 export const getMyReviews = (userId: string, page: number, limit: number) =>
   listReviews({ userId }, page, limit);
 
-// Admin: every review.
-export const getAllReviews = (page: number, limit: number) =>
-  listReviews({}, page, limit);
+// Admin: review text/rating filters plus safe buyer and listing summaries.
+export const getAllReviews = async (query: {
+  search?: string;
+  rating?: number;
+  page: number;
+  limit: number;
+}) => {
+  const db = await getDb();
+  const filter: Document = {};
+  if (query.rating !== undefined) filter.rating = query.rating;
+  if (query.search) {
+    const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = { $regex: escaped, $options: "i" };
+    const [users, listings] = await Promise.all([
+      db.collection("users").find({ $or: [{ name: pattern }, { email: pattern }] }, { projection: { _id: 1 } }).toArray(),
+      db.collection("listings").find({ title: pattern }, { projection: { _id: 1 } }).toArray(),
+    ]);
+    filter.$or = [
+      { comment: pattern },
+      { userId: { $in: users.map((user) => user._id.toString()) } },
+      { listingId: { $in: listings.map((listing) => listing._id.toString()) } },
+    ];
+  }
+  const { items, total } = await listReviews(filter, query.page, query.limit);
+  const userIds = [...new Set(items.map((review) => review.userId).filter((id) => typeof id === "string"))];
+  const listingIds = [...new Set(items.map((review) => review.listingId).filter((id) => typeof id === "string"))];
+  const validUserIds = userIds.filter((id): id is string => ObjectId.isValid(id));
+  const validListingIds = listingIds.filter((id): id is string => ObjectId.isValid(id));
+  const [users, listings] = await Promise.all([
+    db.collection("users").find({ _id: { $in: validUserIds.map((id) => new ObjectId(id)) } }, { projection: { name: 1, email: 1 } }).toArray(),
+    db.collection("listings").find({ _id: { $in: validListingIds.map((id) => new ObjectId(id)) } }, { projection: { title: 1, images: 1, category: 1 } }).toArray(),
+  ]);
+  const userById = new Map(users.map((user) => [user._id.toString(), user]));
+  const listingById = new Map(listings.map((listing) => [listing._id.toString(), listing]));
+  return {
+    items: items.map((review) => ({
+      ...review,
+      buyer: userById.get(review.userId) ?? null,
+      listing: listingById.get(review.listingId) ?? null,
+    })),
+    total,
+  };
+};
 
 // Admin removes a review.
 export const deleteReview = async (id: ObjectId) => {

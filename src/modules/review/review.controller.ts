@@ -12,6 +12,7 @@ import {
   getReviewsForSeller,
 } from "./review.service.js";
 import {
+  adminReviewListQuerySchema,
   reviewCreateSchema,
   reviewListQuerySchema,
 } from "./review.validation.js";
@@ -65,17 +66,13 @@ export const getMyReviewsController = async (req: Request, res: Response) => {
 };
 
 export const getReviews = async (req: Request, res: Response) => {
-  const { page, limit } = parse(
-    reviewListQuerySchema,
-    req.query,
-    "Invalid query",
-  );
-  const { items, total } = await getAllReviews(page, limit);
+  const query = parse(adminReviewListQuerySchema, req.query, "Invalid query");
+  const { items, total } = await getAllReviews(query);
   sendResponse(res, 200, "Reviews fetched", items, {
-    page,
-    limit,
+    page: query.page,
+    limit: query.limit,
     total,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
+    totalPages: Math.max(1, Math.ceil(total / query.limit)),
   });
 };
 
