@@ -19,6 +19,10 @@ export const wishlistItemSchema = z.object({
 
 // GET /users — admin list pagination.
 export const listUsersQuerySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  role: z.enum(["user", "seller", "admin"]).optional(),
+  sellerStatus: z.enum(["pending", "approved", "rejected"]).optional(),
+  isBanned: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });

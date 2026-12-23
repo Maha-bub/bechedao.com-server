@@ -77,17 +77,36 @@ export const removeFromWishlist = async (id: ObjectId, listingId: ObjectId) => {
   return getWishlist(id);
 };
 
-// Admin: every user, newest first, paginated.
-export const listUsers = async (page: number, limit: number) => {
+type UserListQuery = {
+  search?: string;
+  role?: string;
+  sellerStatus?: string;
+  isBanned?: boolean;
+  page: number;
+  limit: number;
+};
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Admin: search and filter safe user fields, newest first, paginated.
+export const listUsers = async (query: UserListQuery) => {
   const db = await getDb();
-  const filter = {};
+  const filter: Record<string, unknown> = {};
+  if (query.role) filter.role = query.role;
+  if (query.sellerStatus) filter.sellerStatus = query.sellerStatus;
+  if (query.isBanned !== undefined) filter.isBanned = query.isBanned;
+  if (query.search) {
+    const pattern = { $regex: escapeRegex(query.search), $options: "i" };
+    filter.$or = [{ name: pattern }, { email: pattern }];
+  }
   const [items, total] = await Promise.all([
     db
       .collection("users")
       .find(filter)
       .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
+      .project({ name: 1, email: 1, image: 1, role: 1, sellerStatus: 1, isBanned: 1, createdAt: 1 })
       .toArray(),
     db.collection("users").countDocuments(filter),
   ]);

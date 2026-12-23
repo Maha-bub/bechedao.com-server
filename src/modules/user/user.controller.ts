@@ -52,13 +52,13 @@ export const deleteMyWishlist = async (req: Request, res: Response) => {
 };
 
 export const getUsers = async (req: Request, res: Response) => {
-  const { page, limit } = parse(listUsersQuerySchema, req.query, "Invalid query");
-  const { items, total } = await listUsers(page, limit);
+  const query = parse(listUsersQuerySchema, req.query, "Invalid query");
+  const { items, total } = await listUsers(query);
   sendResponse(res, 200, "Users fetched", items, {
-    page,
-    limit,
+    page: query.page,
+    limit: query.limit,
     total,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
+    totalPages: Math.max(1, Math.ceil(total / query.limit)),
   });
 };
 
