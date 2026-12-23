@@ -16,6 +16,12 @@ const ensureIndexes = async (db: Db): Promise<void> => {
     listings.createIndex({ category: 1, status: 1 }),
     listings.createIndex({ sellerId: 1, isDeleted: 1 }),
     listings.createIndex({ featured: 1, status: 1 }),
+    // Section 2.2: payments.transactionId is unique, reviews.orderId
+    // is unique (review index added with the review module).
+    db
+      .collection("payments")
+      .createIndex({ transactionId: 1 }, { unique: true }),
+    db.collection("payments").createIndex({ orderId: 1 }),
   ]);
 };
 

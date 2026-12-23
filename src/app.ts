@@ -7,6 +7,7 @@ import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { categoryRouter } from "./modules/category/category.route.js";
 import { listingRouter } from "./modules/listing/listing.route.js";
 import { orderRouter } from "./modules/order/order.route.js";
+import { paymentRouter } from "./modules/payment/payment.route.js";
 import { sellerApplicationRouter } from "./modules/sellerApplication/sellerApplication.route.js";
 import { userRouter } from "./modules/user/user.route.js";
 import { sendResponse } from "./utils/sendResponse.js";
@@ -40,6 +41,7 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/seller-applications", sellerApplicationRouter);
 app.use("/api/v1/listings", listingRouter);
 app.use("/api/v1/orders", orderRouter);
+app.use("/api/v1/payments", paymentRouter);
 
 app.use(notFound);
 app.use(errorHandler);
