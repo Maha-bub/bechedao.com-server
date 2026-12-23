@@ -1,0 +1,13 @@
+import { z } from "zod";
+
+// PATCH /users/me — profile fields a user may edit themselves.
+// role, sellerStatus, isBanned and wishlist are deliberately absent:
+// they are managed by hooks, admins and the wishlist endpoints.
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").optional(),
+  phone: z.string().trim().max(20).optional(),
+  address: z.string().trim().max(300).optional(),
+  businessName: z.string().trim().max(100).optional(),
+  businessDescription: z.string().trim().max(1000).optional(),
+  image: z.string().trim().min(1).optional(),
+});

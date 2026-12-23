@@ -12,3 +12,20 @@ export const getOwnProfile = async (id: ObjectId) => {
   }
   return user;
 };
+
+// Edit own profile. Only the editable fields from the validation schema
+// arrive here — role, sellerStatus, isBanned and wishlist never do.
+export const updateOwnProfile = async (
+  id: ObjectId,
+  input: Record<string, unknown>,
+) => {
+  const db = await getDb();
+  const result = await db.collection("users").updateOne(
+    { _id: id },
+    { $set: { ...input, updatedAt: new Date() } },
+  );
+  if (result.matchedCount === 0) {
+    throw new AppError(404, "User not found");
+  }
+  return getOwnProfile(id);
+};
