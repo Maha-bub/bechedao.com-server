@@ -1,0 +1,66 @@
+import { ObjectId } from "mongodb";
+
+import { getDb } from "../../config/db.js";
+import { AppError } from "../../utils/AppError.js";
+import { notify } from "../../utils/notify.js";
+
+// Fields every order keeps as a snapshot, so later listing edits or
+// deletes never change what an order says (section 2.4).
+type OrderSnapshot = {
+  title: string;
+  image: string;
+  price: number;
+};
+
+const snapshotOf = (listing: Record<string, unknown>): OrderSnapshot => ({
+  title: String(listing.title ?? ""),
+  image: Array.isArray(listing.images) ? String(listing.images[0] ?? "") : "",
+  price: Number(listing.price ?? 0),
+});
+
+// A user places an order: the listing must be approved and not deleted,
+// and nobody can buy their own listing. The order starts as pending —
+// payment confirmation moves it to confirmed (section 2.4).
+export const createOrder = async (
+  buyerId: string,
+  input: { listingId: string; shippingAddress: string },
+) => {
+  const db = await getDb();
+
+  if (!ObjectId.isValid(input.listingId)) {
+    throw new AppError(400, "Invalid listing id");
+  }
+  const listing = await db
+    .collection("listings")
+    .findOne({ _id: new ObjectId(input.listingId) });
+  if (!listing || listing.isDeleted || listing.status !== "approved") {
+    throw new AppError(404, "Listing not available for purchase");
+  }
+  if (listing.sellerId === buyerId) {
+    throw new AppError(403, "You cannot buy your own listing");
+  }
+
+  const now = new Date();
+  const order = {
+    listingId: input.listingId,
+    ...snapshotOf(listing),
+    buyerId,
+    sellerId: listing.sellerId,
+    shippingAddress: input.shippingAddress,
+    status: "pending",
+    paymentStatus: "unpaid",
+    createdAt: now,
+    updatedAt: now,
+  };
+  const result = await db.collection("orders").insertOne(order);
+
+  await notify(
+    db,
+    listing.sellerId,
+    "New order placed",
+    `Someone ordered "${listing.title}".`,
+    "order",
+  );
+
+  return { _id: result.insertedId, ...order };
+};
