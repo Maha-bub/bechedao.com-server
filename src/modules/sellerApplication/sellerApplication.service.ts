@@ -57,11 +57,26 @@ export const getOwnApplication = async (userId: string) => {
 // Admin: applications, newest first, optional status filter.
 export const listApplications = async (
   status: string | undefined,
+  search: string | undefined,
   page: number,
   limit: number,
 ) => {
   const db = await getDb();
-  const filter = status ? { status } : {};
+  const filter: Record<string, unknown> = status ? { status } : {};
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = { $regex: escaped, $options: "i" };
+    const matchingUsers = await db
+      .collection("users")
+      .find({ $or: [{ name: pattern }, { email: pattern }] }, { projection: { _id: 1 } })
+      .toArray();
+    filter.$or = [
+      { businessName: pattern },
+      { businessDescription: pattern },
+      { phone: pattern },
+      { userId: { $in: matchingUsers.map((user) => user._id.toString()) } },
+    ];
+  }
   const [items, total] = await Promise.all([
     db
       .collection("sellerApplications")
@@ -72,7 +87,24 @@ export const listApplications = async (
       .toArray(),
     db.collection("sellerApplications").countDocuments(filter),
   ]);
-  return { items, total };
+  const applicantIds = items
+    .map((application) => application.userId)
+    .filter((userId): userId is string => typeof userId === "string" && ObjectId.isValid(userId))
+    .map((userId) => new ObjectId(userId));
+  const applicants = await db
+    .collection("users")
+    .find({ _id: { $in: applicantIds } }, {
+      projection: { name: 1, email: 1, phone: 1, role: 1, sellerStatus: 1 },
+    })
+    .toArray();
+  const byId = new Map(applicants.map((applicant) => [applicant._id.toString(), applicant]));
+  return {
+    items: items.map((application) => ({
+      ...application,
+      applicant: byId.get(application.userId) ?? null,
+    })),
+    total,
+  };
 };
 
 // Admin decides an application.

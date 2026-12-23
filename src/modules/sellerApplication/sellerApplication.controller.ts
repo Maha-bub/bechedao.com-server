@@ -27,12 +27,12 @@ export const getMyApplication = async (req: Request, res: Response) => {
 };
 
 export const getApplications = async (req: Request, res: Response) => {
-  const { status, page, limit } = parse(
+  const { status, search, page, limit } = parse(
     applicationListQuerySchema,
     req.query,
     "Invalid query",
   );
-  const { items, total } = await listApplications(status, page, limit);
+  const { items, total } = await listApplications(status, search, page, limit);
   sendResponse(res, 200, "Applications fetched", items, {
     page,
     limit,
