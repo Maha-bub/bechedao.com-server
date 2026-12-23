@@ -3,7 +3,11 @@ import { Router } from "express";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import { getMyPaymentsController, postCheckout } from "./payment.controller.js";
+import {
+  getMyPaymentsController,
+  getSuccess,
+  postCheckout,
+} from "./payment.controller.js";
 import { checkoutSchema } from "./payment.validation.js";
 
 export const paymentRouter = Router();
@@ -18,3 +22,7 @@ paymentRouter.post(
 
 // Logged in: payments for the orders I placed. Fixed path, before /:id.
 paymentRouter.get("/my", verifyToken, catchAsync(getMyPaymentsController));
+
+// Stripe return point (section 2.5): confirm, then redirect to the
+// client success or cancel page. No auth — Stripe's session id is it.
+paymentRouter.get("/success", catchAsync(getSuccess));
