@@ -1,4 +1,4 @@
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 
 // Section 3: chat requests arrive from the Next.js server, so every
 // request shares one socket address. The visitor's real IP is
@@ -15,7 +15,8 @@ export const chatLimiter = rateLimit({
     const forwarded = req.headers["x-forwarded-for"];
     const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
     const visitor = first?.split(",")[0]?.trim();
-    return visitor || req.ip || req.socket.remoteAddress || "unknown";
+    const address = visitor || req.ip || req.socket.remoteAddress || "unknown";
+    return ipKeyGenerator(address);
   },
   handler: (_req, res) => {
     res.status(429).json({

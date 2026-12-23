@@ -158,6 +158,21 @@ export const getOrderById = async (id: ObjectId, user: AuthUser) => {
   if (!involved) {
     throw new AppError(403, "This is not your order");
   }
+  if (user.role === "admin") {
+    const userIds = [order.buyerId, order.sellerId].filter(
+      (value): value is string => typeof value === "string" && ObjectId.isValid(value),
+    );
+    const users = await db.collection("users").find(
+      { _id: { $in: userIds.map((value) => new ObjectId(value)) } },
+      { projection: { name: 1, email: 1, role: 1 } },
+    ).toArray();
+    const usersById = new Map(users.map((entry) => [entry._id.toString(), entry]));
+    return {
+      ...order,
+      buyer: usersById.get(order.buyerId) ?? null,
+      seller: usersById.get(order.sellerId) ?? null,
+    };
+  }
   return order;
 };
 
