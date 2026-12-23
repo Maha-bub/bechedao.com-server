@@ -44,3 +44,11 @@ export const createApplication = async (
     .insertOne(application);
   return { _id: result.insertedId, ...application };
 };
+
+// The signed-in user's latest application (null if none yet).
+export const getOwnApplication = async (userId: string) => {
+  const db = await getDb();
+  return db
+    .collection("sellerApplications")
+    .findOne({ userId }, { sort: { createdAt: -1 } });
+};
