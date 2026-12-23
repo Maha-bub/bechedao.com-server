@@ -4,12 +4,14 @@ import { parse, parseId } from "../../middlewares/validate.js";
 import { authUser } from "../../middlewares/verifyToken.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
+  createListing,
   getFeaturedListings,
   getListingById,
   getOwnListings,
   searchListings,
 } from "./listing.service.js";
 import {
+  listingCreateSchema,
   listingQuerySchema,
   myListingsQuerySchema,
 } from "./listing.validation.js";
@@ -52,4 +54,9 @@ export const getMyListings = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   });
+};
+
+export const postListing = async (req: Request, res: Response) => {
+  const listing = await createListing(authUser(req).id, req.body);
+  sendResponse(res, 201, "Listing submitted for review", listing);
 };

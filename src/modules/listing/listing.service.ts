@@ -130,3 +130,39 @@ export const getOwnListings = async (
   ]);
   return { items, total };
 };
+
+type ListingInput = {
+  title: string;
+  description: string;
+  price: number;
+  condition: string;
+  location: string;
+  category: string;
+  images: string[];
+};
+
+// Approved seller creates a listing. The category must exist, and new
+// listings always start as pending (admin approval).
+export const createListing = async (sellerId: string, input: ListingInput) => {
+  const db = await getDb();
+  const category = await db
+    .collection("categories")
+    .findOne({ name: input.category });
+  if (!category) {
+    throw new AppError(400, "Unknown category");
+  }
+
+  const now = new Date();
+  const listing = {
+    sellerId,
+    ...input,
+    status: "pending",
+    featured: false,
+    isDeleted: false,
+    views: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const result = await db.collection("listings").insertOne(listing);
+  return { _id: result.insertedId, ...listing };
+};

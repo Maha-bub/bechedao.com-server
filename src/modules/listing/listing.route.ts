@@ -2,13 +2,16 @@ import { Router } from "express";
 
 import { requireApprovedSeller } from "../../middlewares/requireRole.js";
 import { optionalToken, verifyToken } from "../../middlewares/verifyToken.js";
+import { validateBody } from "../../middlewares/validate.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
   getFeatured,
   getListing,
   getListings,
   getMyListings,
+  postListing,
 } from "./listing.controller.js";
+import { listingCreateSchema } from "./listing.validation.js";
 
 export const listingRouter = Router();
 
@@ -26,6 +29,15 @@ listingRouter.get(
   verifyToken,
   requireApprovedSeller,
   catchAsync(getMyListings),
+);
+
+// Approved seller: create a listing (starts as pending).
+listingRouter.post(
+  "/",
+  verifyToken,
+  requireApprovedSeller,
+  validateBody(listingCreateSchema),
+  catchAsync(postListing),
 );
 
 // Public: one listing (owner and admin can also open their own

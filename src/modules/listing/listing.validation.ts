@@ -27,3 +27,17 @@ export const myListingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+// POST /listings — a seller creates a listing (starts as pending).
+export const listingCreateSchema = z.object({
+  title: z.string().trim().min(3, "Title is too short").max(120),
+  description: z.string().trim().min(1, "Description is required").max(5000),
+  price: z.number().min(0, "Price cannot be negative").max(100_000_000),
+  condition: conditionEnum,
+  location: z.string().trim().min(2, "Location is required").max(100),
+  category: z.string().trim().min(2, "Category is required").max(100),
+  images: z
+    .array(z.string().trim().min(1))
+    .min(1, "At least one image is required")
+    .max(10),
+});
