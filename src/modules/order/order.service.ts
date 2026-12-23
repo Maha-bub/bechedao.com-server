@@ -92,3 +92,7 @@ export const getMyOrders = (buyerId: string, page: number, limit: number) =>
 // Approved seller: orders placed on their listings.
 export const getMySales = (sellerId: string, page: number, limit: number) =>
   listOrders({ sellerId }, page, limit);
+
+// Admin: every order.
+export const getAllOrders = (page: number, limit: number) =>
+  listOrders({}, page, limit);

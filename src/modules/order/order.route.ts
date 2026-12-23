@@ -1,12 +1,13 @@
 import { Router } from "express";
 
-import { requireApprovedSeller } from "../../middlewares/requireRole.js";
+import { requireApprovedSeller, requireRole } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
   getMyOrdersController,
   getMySalesController,
+  getOrders,
   postOrder,
 } from "./order.controller.js";
 import { orderCreateSchema } from "./order.validation.js";
@@ -31,3 +32,6 @@ orderRouter.get(
   requireApprovedSeller,
   catchAsync(getMySalesController),
 );
+
+// Admin: every order.
+orderRouter.get("/", verifyToken, requireRole("admin"), catchAsync(getOrders));
