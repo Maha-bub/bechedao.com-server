@@ -7,9 +7,13 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import {
   getApplications,
   getMyApplication,
+  patchApplication,
   postApplication,
 } from "./sellerApplication.controller.js";
-import { applicationCreateSchema } from "./sellerApplication.validation.js";
+import {
+  applicationCreateSchema,
+  applicationDecisionSchema,
+} from "./sellerApplication.validation.js";
 
 export const sellerApplicationRouter = Router();
 
@@ -30,4 +34,13 @@ sellerApplicationRouter.get(
   verifyToken,
   requireRole("admin"),
   catchAsync(getApplications),
+);
+
+// Admin: approve or reject ({ status: approved | rejected }).
+sellerApplicationRouter.patch(
+  "/:id",
+  verifyToken,
+  requireRole("admin"),
+  validateBody(applicationDecisionSchema),
+  catchAsync(patchApplication),
 );

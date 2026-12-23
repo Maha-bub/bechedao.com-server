@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 
 import { getDb } from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import { notify } from "../../utils/notify.js";
 
 // Apply to become a seller. One pending application at a time, and an
 // already approved seller cannot apply again.
@@ -72,4 +73,68 @@ export const listApplications = async (
     db.collection("sellerApplications").countDocuments(filter),
   ]);
   return { items, total };
+};
+
+// Admin decides an application.
+//  approve -> role = seller, sellerStatus = approved
+//  reject  -> registered-as-seller: sellerStatus = rejected;
+//             upgrade request: role stays user.
+// Either way the applicant gets a notification.
+export const decideApplication = async (
+  id: ObjectId,
+  status: "approved" | "rejected",
+) => {
+  const db = await getDb();
+  const application = await db
+    .collection("sellerApplications")
+    .findOne({ _id: id });
+  if (!application) {
+    throw new AppError(404, "Application not found");
+  }
+  if (application.status !== "pending") {
+    throw new AppError(409, "This application was already decided");
+  }
+
+  const user = await db
+    .collection("users")
+    .findOne({ _id: new ObjectId(application.userId) });
+  if (!user) {
+    throw new AppError(404, "Applicant no longer exists");
+  }
+
+  const now = new Date();
+  if (status === "approved") {
+    await db.collection("users").updateOne(
+      { _id: user._id },
+      { $set: { role: "seller", sellerStatus: "approved", updatedAt: now } },
+    );
+    await notify(
+      db,
+      application.userId,
+      "Seller application approved",
+      "Your seller application was approved. You can now create listings.",
+      "application",
+    );
+  } else {
+    if (user.role === "seller") {
+      await db
+        .collection("users")
+        .updateOne(
+          { _id: user._id },
+          { $set: { sellerStatus: "rejected", updatedAt: now } },
+        );
+    }
+    await notify(
+      db,
+      application.userId,
+      "Seller application rejected",
+      "Your seller application was rejected. Review your details and apply again.",
+      "application",
+    );
+  }
+
+  await db
+    .collection("sellerApplications")
+    .updateOne({ _id: id }, { $set: { status, updatedAt: now } });
+  return db.collection("sellerApplications").findOne({ _id: id });
 };

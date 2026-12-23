@@ -1,10 +1,11 @@
 import type { Request, Response } from "express";
 
 import { authUser } from "../../middlewares/verifyToken.js";
-import { parse } from "../../middlewares/validate.js";
+import { parse, parseId } from "../../middlewares/validate.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import {
   createApplication,
+  decideApplication,
   getOwnApplication,
   listApplications,
 } from "./sellerApplication.service.js";
@@ -38,4 +39,17 @@ export const getApplications = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / limit)),
   });
+};
+
+export const patchApplication = async (req: Request, res: Response) => {
+  const application = await decideApplication(
+    parseId(req.params.id),
+    req.body.status,
+  );
+  sendResponse(
+    res,
+    200,
+    `Application ${req.body.status}`,
+    application,
+  );
 };
