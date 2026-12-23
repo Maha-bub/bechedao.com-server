@@ -140,6 +140,10 @@ export const getMySalePayments = async (
   return listPayments({ orderId: { $in: ids } }, page, limit);
 };
 
+// Admin: every payment.
+export const getAllPayments = (page: number, limit: number) =>
+  listPayments({}, page, limit);
+
 // Section 2.5 steps 3-5, shared by GET /payments/success and the
 // webhook: retrieve the session, check payment_status === "paid" and
 // the amount, then move the payment pending -> paid exactly once. An

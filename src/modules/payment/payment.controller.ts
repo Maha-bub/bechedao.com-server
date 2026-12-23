@@ -10,6 +10,7 @@ import { stripe } from "../../utils/stripe.js";
 import {
   checkout,
   confirmPayment,
+  getAllPayments,
   getMyPayments,
   getMySalePayments,
 } from "./payment.service.js";
@@ -55,6 +56,21 @@ export const getMySalesPaymentsController = async (
     limit,
   );
   sendResponse(res, 200, "Payments on your sales fetched", items, {
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
+};
+
+export const getPayments = async (req: Request, res: Response) => {
+  const { page, limit } = parse(
+    paymentListQuerySchema,
+    req.query,
+    "Invalid query",
+  );
+  const { items, total } = await getAllPayments(page, limit);
+  sendResponse(res, 200, "Payments fetched", items, {
     page,
     limit,
     total,

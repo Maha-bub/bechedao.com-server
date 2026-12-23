@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { requireApprovedSeller } from "../../middlewares/requireRole.js";
+import { requireApprovedSeller, requireRole } from "../../middlewares/requireRole.js";
 import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
@@ -8,6 +8,7 @@ import {
   getCancel,
   getMyPaymentsController,
   getMySalesPaymentsController,
+  getPayments,
   getSuccess,
   postCheckout,
 } from "./payment.controller.js";
@@ -39,3 +40,6 @@ paymentRouter.get(
   requireApprovedSeller,
   catchAsync(getMySalesPaymentsController),
 );
+
+// Admin: every payment.
+paymentRouter.get("/", verifyToken, requireRole("admin"), catchAsync(getPayments));
