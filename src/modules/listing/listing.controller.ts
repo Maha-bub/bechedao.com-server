@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 
 import { parse } from "../../middlewares/validate.js";
 import { sendResponse } from "../../utils/sendResponse.js";
-import { searchListings } from "./listing.service.js";
+import { getFeaturedListings, searchListings } from "./listing.service.js";
 import { listingQuerySchema } from "./listing.validation.js";
 
 export const getListings = async (req: Request, res: Response) => {
@@ -14,4 +14,9 @@ export const getListings = async (req: Request, res: Response) => {
     total,
     totalPages: Math.max(1, Math.ceil(total / query.limit)),
   });
+};
+
+export const getFeatured = async (req: Request, res: Response) => {
+  const listings = await getFeaturedListings(req.user);
+  sendResponse(res, 200, "Featured listings fetched", listings);
 };

@@ -79,3 +79,15 @@ export const searchListings = async (query: ListingQuery, user?: AuthUser) => {
 
   return { items, total };
 };
+
+// Homepage carousel: featured + visible, newest first, max 8.
+export const getFeaturedListings = async (user?: AuthUser) => {
+  const db = await getDb();
+  const filter: Document = { ...visibilityFilter(user), featured: true };
+  return db
+    .collection("listings")
+    .find(filter)
+    .sort({ createdAt: -1 })
+    .limit(8)
+    .toArray();
+};
