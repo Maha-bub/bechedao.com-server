@@ -4,6 +4,7 @@ import { validateBody } from "../../middlewares/validate.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import {
+  getCancel,
   getMyPaymentsController,
   getSuccess,
   postCheckout,
@@ -26,3 +27,4 @@ paymentRouter.get("/my", verifyToken, catchAsync(getMyPaymentsController));
 // Stripe return point (section 2.5): confirm, then redirect to the
 // client success or cancel page. No auth — Stripe's session id is it.
 paymentRouter.get("/success", catchAsync(getSuccess));
+paymentRouter.get("/cancel", catchAsync(getCancel));

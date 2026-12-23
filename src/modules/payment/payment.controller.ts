@@ -61,3 +61,8 @@ export const getSuccess = async (req: Request, res: Response) => {
     res.redirect(`${env.clientUrl}/payments/cancel?reason=confirmation-failed`);
   }
 };
+
+// Stripe redirects the buyer here after cancelling checkout.
+export const getCancel = async (_req: Request, res: Response) => {
+  res.redirect(`${env.clientUrl}/payments/cancel`);
+};
