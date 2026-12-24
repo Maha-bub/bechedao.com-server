@@ -11,6 +11,7 @@ import {
   getPayments,
   getSuccess,
   postCheckout,
+  postPremiumCheckout,
 } from "./payment.controller.js";
 import { checkoutSchema } from "./payment.validation.js";
 
@@ -22,6 +23,14 @@ paymentRouter.post(
   verifyToken,
   validateBody(checkoutSchema),
   catchAsync(postCheckout),
+);
+
+// Approved seller: pay the server-configured one-time premium price.
+paymentRouter.post(
+  "/premium/checkout",
+  verifyToken,
+  requireApprovedSeller,
+  catchAsync(postPremiumCheckout),
 );
 
 // Logged in: payments for the orders I placed. Fixed path, before /:id.

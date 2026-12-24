@@ -15,6 +15,7 @@ export type AuthUser = {
   name: string;
   role: string;
   sellerStatus?: string;
+  premiumStatus?: string;
   isBanned: boolean;
 };
 
@@ -70,6 +71,7 @@ const authenticate = async (token: string): Promise<AuthUser> => {
     name: user.name,
     role: user.role ?? "user",
     sellerStatus: user.sellerStatus,
+    premiumStatus: user.premiumStatus,
     isBanned: user.isBanned ?? false,
   };
 };

@@ -10,6 +10,7 @@ export const env = {
   serverUrl: process.env.SERVER_URL ?? "http://localhost:5000",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
+  sellerPremiumPriceBdt: Number(process.env.SELLER_PREMIUM_PRICE_BDT ?? 0),
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   // `||` (not `??`) so an empty GEMINI_MODEL= line still falls back
   // to the default model.
@@ -21,3 +22,4 @@ if (!env.mongodbUri) {
     "MONGODB_URI is not set. Copy .env.example to .env and fill in your MongoDB connection string.",
   );
 }
+

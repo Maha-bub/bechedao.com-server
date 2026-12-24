@@ -10,9 +10,11 @@ import { stripe } from "../../utils/stripe.js";
 import {
   checkout,
   confirmPayment,
+  createPremiumCheckout,
   getAllPayments,
   getMyPayments,
   getMySalePayments,
+  markCheckoutFailed,
 } from "./payment.service.js";
 import { adminPaymentListQuerySchema, paymentListQuerySchema } from "./payment.validation.js";
 
@@ -20,6 +22,11 @@ import { adminPaymentListQuerySchema, paymentListQuerySchema } from "./payment.v
 export const postCheckout = async (req: Request, res: Response) => {
   const result = await checkout(authUser(req).id, req.body);
   sendResponse(res, 201, "Checkout session created", result);
+};
+
+export const postPremiumCheckout = async (req: Request, res: Response) => {
+  const result = await createPremiumCheckout(authUser(req).id);
+  sendResponse(res, 201, "Premium checkout session created", result);
 };
 
 export const getMyPaymentsController = async (req: Request, res: Response) => {
@@ -87,6 +94,10 @@ export const getSuccess = async (req: Request, res: Response) => {
   try {
     const result = await confirmPayment(sessionId);
     if (result.confirmed) {
+      if (result.type === "seller_premium") {
+        res.redirect(`${env.clientUrl}/dashboard/seller?premium=success`);
+        return;
+      }
       res.redirect(
         `${env.clientUrl}/payments/success?session_id=${encodeURIComponent(sessionId)}`,
       );
@@ -132,6 +143,13 @@ export const postWebhook = async (req: Request, res: Response) => {
   ) {
     const session = event.data.object as Stripe.Checkout.Session;
     await confirmPayment(session.id);
+  }
+  if (
+    event.type === "checkout.session.expired" ||
+    event.type === "checkout.session.async_payment_failed"
+  ) {
+    const session = event.data.object as Stripe.Checkout.Session;
+    await markCheckoutFailed(session.id);
   }
 
   // Always acknowledge so Stripe does not retry unrelated events.

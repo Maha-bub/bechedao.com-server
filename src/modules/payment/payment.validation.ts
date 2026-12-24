@@ -13,7 +13,7 @@ export const paymentListQuerySchema = z.object({
 
 export const adminPaymentListQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
-  status: z.enum(["pending", "paid", "refunded"]).optional(),
+  status: z.enum(["pending", "paid", "refunded", "failed"]).optional(),
   minAmount: z.coerce.number().min(0).optional(),
   maxAmount: z.coerce.number().min(0).optional(),
   page: z.coerce.number().int().min(1).default(1),

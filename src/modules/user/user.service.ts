@@ -106,7 +106,7 @@ export const listUsers = async (query: UserListQuery) => {
       .sort({ createdAt: -1 })
       .skip((query.page - 1) * query.limit)
       .limit(query.limit)
-      .project({ name: 1, email: 1, image: 1, role: 1, sellerStatus: 1, isBanned: 1, createdAt: 1 })
+      .project({ name: 1, email: 1, image: 1, role: 1, sellerStatus: 1, premiumStatus: 1, isBanned: 1, createdAt: 1 })
       .toArray(),
     db.collection("users").countDocuments(filter),
   ]);
@@ -125,6 +125,7 @@ export const getUserWithOrders = async (id: ObjectId) => {
         image: 1,
         role: 1,
         sellerStatus: 1,
+        premiumStatus: 1,
         isBanned: 1,
         createdAt: 1,
         phone: 1,

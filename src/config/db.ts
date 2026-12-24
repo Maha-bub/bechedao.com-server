@@ -22,6 +22,13 @@ const ensureIndexes = async (db: Db): Promise<void> => {
       .collection("payments")
       .createIndex({ transactionId: 1 }, { unique: true }),
     db.collection("payments").createIndex({ orderId: 1 }),
+    db.collection("payments").createIndex(
+      { sellerId: 1, type: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { type: "seller_premium", status: "pending" },
+      },
+    ),
     // Section 2.2: one review per order.
     db
       .collection("reviews")
