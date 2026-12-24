@@ -28,7 +28,22 @@ export const createApplication = async (
     .collection("sellerApplications")
     .findOne({ userId }, { sort: { createdAt: -1 } });
   if (latest?.status === "pending") {
-    throw new AppError(409, "You already have a pending application");
+    if (latest.businessName || latest.businessDescription) {
+      throw new AppError(409, "You already have a pending application");
+    }
+    await db.collection("sellerApplications").updateOne(
+      { _id: latest._id, status: "pending" },
+      {
+        $set: {
+          businessName: input.businessName,
+          businessDescription: input.businessDescription,
+          phone: input.phone ?? "",
+          documentUrls: input.documentUrls ?? [],
+          updatedAt: new Date(),
+        },
+      },
+    );
+    return db.collection("sellerApplications").findOne({ _id: latest._id });
   }
 
   const now = new Date();
@@ -128,6 +143,9 @@ export const decideApplication = async (
   }
   if (application.status !== "pending") {
     throw new AppError(409, "This application was already decided");
+  }
+  if (status === "approved" && (!application.businessName || !application.businessDescription)) {
+    throw new AppError(409, "The applicant must complete business details before approval");
   }
 
   const user = await db
