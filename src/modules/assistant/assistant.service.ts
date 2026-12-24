@@ -253,15 +253,25 @@ export const chat = async (input: ChatInput) => {
   let reply: string | null = null;
 
   if (env.geminiApiKey) {
-    try {
-      const parsed = await understand(input.message, await getCategoryNames());
-      if (parsed?.intent === "search") {
-        listings = await searchListings(parsed);
+    // Gemini answers with transient 503 "high demand" spikes, so the
+    // flow gets one quick retry before the fallback below.
+    for (let attempt = 0; attempt < 2 && reply === null; attempt++) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
       }
-      reply = await answer(input, listings);
-    } catch {
-      // Gemini failed, timed out or returned junk — fall through.
-      reply = null;
+      try {
+        const parsed = await understand(input.message, await getCategoryNames());
+        if (parsed?.intent === "search") {
+          listings = await searchListings(parsed);
+        } else {
+          listings = [];
+        }
+        reply = await answer(input, listings);
+      } catch {
+        // Gemini failed, timed out or returned junk — retry, then fall
+        // through to the keyword fallback.
+        reply = null;
+      }
     }
   }
 
