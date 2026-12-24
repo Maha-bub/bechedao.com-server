@@ -113,7 +113,9 @@ const understand = async (message: string, categories: string[]) => {
       systemInstruction: UNDERSTAND_PROMPT,
       responseMimeType: "application/json",
       responseSchema: UNDERSTAND_SCHEMA,
-      abortSignal: AbortSignal.timeout(10_000),
+      // Free-tier flash models measured 12-22s on this call, so the
+      // old 10s budget only fit the fastest ones.
+      abortSignal: AbortSignal.timeout(25_000),
     },
   });
   const text = response.text;
@@ -234,7 +236,7 @@ const answer = async (input: ChatInput, listings: ListingCard[]) => {
     contents,
     config: {
       systemInstruction: `${ANSWER_PROMPT}\n\n${FAQ}\n\nListings found — the only listings you may mention:\n${JSON.stringify(listings, null, 2)}`,
-      abortSignal: AbortSignal.timeout(15_000),
+      abortSignal: AbortSignal.timeout(30_000),
     },
   });
   const text = response.text;
