@@ -111,6 +111,7 @@ export const patchListingStatus = async (req: Request, res: Response) => {
     parseId(req.params.id),
     req.body.status,
     req.body.reason,
+    authUser(req).id,
   );
   sendResponse(res, 200, `Listing marked ${req.body.status}`, listing);
 };

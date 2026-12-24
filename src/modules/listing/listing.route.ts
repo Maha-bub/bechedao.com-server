@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import {
+  requirePremiumSeller,
   requireApprovedSeller,
   requireRole,
 } from "../../middlewares/requireRole.js";
@@ -48,7 +49,7 @@ listingRouter.get(
 listingRouter.post(
   "/",
   verifyToken,
-  requireApprovedSeller,
+  requirePremiumSeller,
   validateBody(listingCreateSchema),
   catchAsync(postListing),
 );
@@ -90,7 +91,7 @@ listingRouter.get("/:id", optionalToken, catchAsync(getListing));
 listingRouter.patch(
   "/:id",
   verifyToken,
-  requireApprovedSeller,
+  requirePremiumSeller,
   validateBody(listingUpdateSchema),
   catchAsync(patchListing),
 );

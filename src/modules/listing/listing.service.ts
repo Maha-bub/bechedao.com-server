@@ -20,6 +20,23 @@ export const visibilityFilter = (user?: AuthUser): Document => {
   };
 };
 
+const attachSellerSummaries = async <T extends Document>(rows: T[]) => {
+  const db = await getDb();
+  const sellerIds = [...new Set(rows.map((row) => row.sellerId).filter(
+    (id): id is string => typeof id === "string" && ObjectId.isValid(id),
+  ))];
+  if (!sellerIds.length) return rows.map((row) => ({ ...row, seller: null }));
+  const sellers = await db.collection("users").find(
+    { _id: { $in: sellerIds.map((id) => new ObjectId(id)) } },
+    { projection: { name: 1, businessName: 1, sellerStatus: 1 } },
+  ).toArray();
+  const sellerById = new Map(sellers.map((seller) => [seller._id.toString(), seller]));
+  return rows.map((row) => ({
+    ...row,
+    seller: row.sellerId ? sellerById.get(row.sellerId) ?? null : null,
+  }));
+};
+
 export type ListingQuery = {
   search?: string;
   category?: string;
@@ -78,19 +95,20 @@ export const searchListings = async (query: ListingQuery, user?: AuthUser) => {
     db.collection("listings").countDocuments(filter),
   ]);
 
-  return { items, total };
+  return { items: await attachSellerSummaries(items), total };
 };
 
 // Homepage carousel: featured + visible, newest first, max 8.
 export const getFeaturedListings = async (user?: AuthUser) => {
   const db = await getDb();
   const filter: Document = { ...visibilityFilter(user), featured: true };
-  return db
+  const listings = await db
     .collection("listings")
     .find(filter)
     .sort({ createdAt: -1 })
     .limit(8)
     .toArray();
+  return attachSellerSummaries(listings);
 };
 
 // One listing by id, respecting the same visibility rules as the list.
@@ -107,7 +125,8 @@ export const getListingById = async (id: ObjectId, user?: AuthUser) => {
   await db
     .collection("listings")
     .updateOne({ _id: id }, { $inc: { views: 1 } });
-  return { ...listing, views: (listing.views ?? 0) + 1 };
+  const [withSeller] = await attachSellerSummaries([listing]);
+  return { ...withSeller, views: (listing.views ?? 0) + 1 };
 };
 
 // Approved seller: own listings (soft-deleted ones hidden), newest first.
@@ -306,6 +325,7 @@ export const setListingStatus = async (
   id: ObjectId,
   status: "approved" | "rejected" | "sold",
   reason?: string,
+  adminId?: string,
 ) => {
   const db = await getDb();
   const listing = await db.collection("listings").findOne({ _id: id });
@@ -325,6 +345,10 @@ export const setListingStatus = async (
       $set: {
         status,
         updatedAt: new Date(),
+        ...(status !== "sold" && {
+          moderatedAt: new Date(),
+          moderatedBy: adminId,
+        }),
         ...(status === "rejected" && { rejectionReason: reason }),
       },
       ...(status !== "rejected" && { $unset: { rejectionReason: "" } }),
