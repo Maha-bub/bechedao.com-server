@@ -64,3 +64,4 @@ app.use("/api/v1/stats", statsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
+export default app;

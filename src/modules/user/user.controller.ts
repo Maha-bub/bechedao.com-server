@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 
+import { env } from "../../config/env.js";
 import { authUser } from "../../middlewares/verifyToken.js";
 import { parse, parseId } from "../../middlewares/validate.js";
 import { sendResponse } from "../../utils/sendResponse.js";
@@ -22,7 +23,12 @@ import {
 
 export const getMe = async (req: Request, res: Response) => {
   const user = await getOwnProfile(authUser(req)._id);
-  sendResponse(res, 200, "Profile fetched", user);
+  // The premium panel shows the price before checkout; it rides along
+  // with the profile the seller dashboard already loads.
+  sendResponse(res, 200, "Profile fetched", {
+    ...user,
+    premiumPriceBdt: env.sellerPremiumPriceBdt,
+  });
 };
 
 export const patchMe = async (req: Request, res: Response) => {

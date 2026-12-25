@@ -1,0 +1,40 @@
+﻿Bechedaw API listening on http://localhost:5000
+npm.cmd : AppError: Seller premium pricing is not configured
+At line:1 char:1
++ npm.cmd exec tsx -- watch src/server.ts 2>&1 | Out-File -FilePath ser ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (AppError: Selle... not configured:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    at createPremiumCheckout 
+(C:\Projects\Assignment-10\bechedao.com-server\src\modules\payment\payment.service.ts:84:11)
+    at postPremiumCheckout 
+(C:\Projects\Assignment-10\bechedao.com-server\src\modules\payment\payment.controller.ts:28:24)
+    at <anonymous> (C:\Projects\Assignment-10\bechedao.com-server\src\utils\catchAsync.ts:8:21)
+    at Layer.handleRequest (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\layer.js:169:33)
+    at next (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\route.js:163:13)
+    at requireApprovedSeller (C:\Projects\Assignment-10\bechedao.com-server\src\middlewares\requireRole.ts:36:3)
+    at Layer.handleRequest (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\layer.js:169:33)
+    at next (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\route.js:163:13)
+    at verifyToken (C:\Projects\Assignment-10\bechedao.com-server\src\middlewares\verifyToken.ts:91:5)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  statusCode: 503
+}
+AppError: Seller premium pricing is not configured
+    at createPremiumCheckout 
+(C:\Projects\Assignment-10\bechedao.com-server\src\modules\payment\payment.service.ts:84:11)
+    at postPremiumCheckout 
+(C:\Projects\Assignment-10\bechedao.com-server\src\modules\payment\payment.controller.ts:28:24)
+    at <anonymous> (C:\Projects\Assignment-10\bechedao.com-server\src\utils\catchAsync.ts:8:21)
+    at Layer.handleRequest (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\layer.js:169:33)
+    at next (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\route.js:163:13)
+    at requireApprovedSeller (C:\Projects\Assignment-10\bechedao.com-server\src\middlewares\requireRole.ts:36:3)
+    at Layer.handleRequest (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\layer.js:169:33)
+    at next (C:\Projects\Assignment-10\bechedao.com-server\node_modules\router\lib\route.js:163:13)
+    at verifyToken (C:\Projects\Assignment-10\bechedao.com-server\src\middlewares\verifyToken.ts:91:5)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  statusCode: 503
+}
+Bechedaw API listening on http://localhost:5000
+8:22:19 PM [tsx] change in ./src\modules\user\user.controller.ts Restarting...
+Bechedaw API listening on http://localhost:5000
